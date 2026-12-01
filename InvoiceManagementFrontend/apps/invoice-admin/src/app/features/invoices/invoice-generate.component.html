@@ -499,85 +499,185 @@
             <button type="button" class="btn-close" (click)="isPreviewModalOpen = false"></button>
           </div>
           <div class="modal-body p-4">
-            <div class="preview-box p-4 bg-white border rounded-3" style="border-top: 4px solid #FFAB00 !important;">
-              <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
-                <div>
-                  <h5 class="fw-bold text-uppercase mb-0" style="color: #FF6200; font-size: 1.15rem; letter-spacing: -0.2px;">
-                    ⚡ {{ companySetting?.company_name || 'Orange Invoicing' }}
-                  </h5>
-                  <div class="small text-muted mt-1">{{ companySetting?.company_address }}</div>
-                  <div class="small text-muted">GSTIN: {{ companySetting?.gstin }}</div>
-                </div>
-                <div class="text-end">
-                  <h5 class="fw-bold tracking-wide mb-0 text-dark" style="font-size: 1.25rem;">TAX INVOICE</h5>
-                  <div class="fw-bold text-orange">{{ invoiceForm.get('invoice_number')?.value }}</div>
-                  <div class="small text-muted mt-1">Date: {{ invoiceForm.get('invoice_date')?.value }}</div>
+            <!-- Quick Color Picker inside Preview -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 px-3 mb-3 bg-light border rounded-2 d-print-none">
+              <span class="small fw-bold text-dark">🎨 Invoice Color:</span>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                @for (p of themePresets; track p.id) {
+                  <button
+                    type="button"
+                    class="btn p-0 rounded-circle d-flex align-items-center justify-content-center"
+                    [style.background]="p.primary"
+                    [style.width.px]="24"
+                    [style.height.px]="24"
+                    [style.border]="invoiceThemeColor.toUpperCase() === p.primary ? '2.5px solid #111' : '2px solid #fff'"
+                    [style.box-shadow]="'0 1px 4px rgba(0,0,0,0.2)'"
+                    [title]="p.name"
+                    (click)="selectPreviewColor(p.primary)"
+                  >
+                    @if (invoiceThemeColor.toUpperCase() === p.primary) {
+                      <span style="color: #fff; font-size: 10px; font-weight: bold;">✓</span>
+                    }
+                  </button>
+                }
+                <input
+                  type="color"
+                  class="form-control form-control-color p-0 border-0 ms-1"
+                  style="width: 24px; height: 24px; cursor: pointer;"
+                  [value]="invoiceThemeColor"
+                  (input)="selectPreviewColor($any($event.target).value)"
+                  title="Custom color"
+                />
+              </div>
+            </div>
+
+            <div class="preview-box preview-invoice-sheet position-relative overflow-hidden bg-white border rounded-2" id="generate-printable-area" [style.--invoice-theme-color]="invoiceThemeColor">
+              <!-- Watermark -->
+              <div class="invoice-watermark" aria-hidden="true">
+                <div class="d-flex align-items-center justify-content-center">
+                  <svg width="78" height="68" viewBox="0 0 44 38" class="me-3" style="flex-shrink: 0;">
+                    <rect width="44" height="38" [attr.fill]="invoiceThemeColor" />
+                    <path d="M10 18 L18.5 29 L43 3" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter" />
+                  </svg>
+                  <div class="text-start">
+                    <div class="wm-title">Permit</div>
+                    <div class="wm-title">Declaration</div>
+                  </div>
                 </div>
               </div>
 
-              <div class="row mb-4">
-                <div class="col-6">
-                  <div class="small text-muted text-uppercase fw-bold mb-1">Billed To:</div>
-                  <div class="fw-bold text-dark">{{ invoiceForm.get('customer_name')?.value }}</div>
-                  <div class="small text-secondary">{{ invoiceForm.get('company_name')?.value }}</div>
-                  <div class="small text-muted">{{ invoiceForm.get('customer_address')?.value }}</div>
-                  <div class="small text-muted">{{ invoiceForm.get('customer_phone')?.value }}</div>
+              <!-- Header -->
+              <div class="d-flex justify-content-between align-items-start mb-4 position-relative" style="z-index: 1;">
+                <div class="d-flex align-items-center">
+                  <svg width="44" height="38" viewBox="0 0 44 38" class="me-2" style="flex-shrink: 0;">
+                    <rect width="44" height="38" [attr.fill]="invoiceThemeColor" />
+                    <path d="M10 18 L18.5 29 L43 3" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter" />
+                  </svg>
+                  <div>
+                    <div class="header-title">Permit</div>
+                    <div class="header-title">Declaration</div>
+                  </div>
                 </div>
-                <div class="col-6 text-end">
-                  <div class="small text-muted text-uppercase fw-bold mb-1">Payment Term:</div>
-                  <div class="fw-bold text-dark">{{ invoiceForm.get('payment_method')?.value }}</div>
-                  <div class="small text-muted">Due: {{ invoiceForm.get('due_date')?.value }}</div>
+                <div class="text-end">
+                  <div class="header-date">Date : {{ formattedPreviewDate }}</div>
+                  <div class="header-invoice-num">Invoice #{{ cleanPreviewInvoiceNumber }}</div>
+                </div>
+              </div>
+
+              <!-- From / To -->
+              <div class="row g-3 mb-4 address-section position-relative" style="z-index: 1;">
+                <div class="col-7">
+                  <div class="address-label">From:</div>
+                  <div class="company-name-bold">{{ companySetting?.company_name || 'Chola Logistics Pte Ltd' }}</div>
+                  <div class="address-text">{{ companySetting?.company_address || 'Blk-640, Rowell Road, #01-54, Singapore 200640' }}</div>
+                  <div class="address-text">Tel: {{ companySetting?.phone_number || '+65 62917747 | HP: +65 90144400' }}</div>
+                  <div class="address-text">Email: {{ companySetting?.email || 'accounts@permitdeclaration.com.sg' }}</div>
+                  <div class="address-text">www.permitdeclaration.com.sg</div>
+                  <div class="address-text">Contact: +65 8977 6622</div>
+                </div>
+                <div class="col-5">
+                  @if (invoiceForm.get('company_name')?.value) {
+                    <div class="address-text"><span class="address-label">To:</span> {{ invoiceForm.get('company_name')?.value }}</div>
+                    <div class="to-name-bold">Name: {{ invoiceForm.get('customer_name')?.value }}</div>
+                  } @else {
+                    <div class="address-text"><span class="address-label">To:</span> {{ invoiceForm.get('customer_name')?.value }}</div>
+                    <div class="to-name-bold">Name: {{ invoiceForm.get('customer_name')?.value }}</div>
+                  }
+                  @if (invoiceForm.get('customer_address')?.value) {
+                    <div class="address-text" style="white-space: pre-line;"><span class="address-label">Address:</span> {{ invoiceForm.get('customer_address')?.value }}</div>
+                  }
+                  @if (invoiceForm.get('customer_phone')?.value) {
+                    <div class="address-text"><span class="address-label">Phone:</span> {{ invoiceForm.get('customer_phone')?.value }}</div>
+                  }
                 </div>
               </div>
 
               <!-- Table Preview -->
-              <table class="table table-sm table-bordered mb-3">
-                <thead class="table-light">
-                  <tr>
-                    <th>S.No</th>
-                    <th>Item</th>
-                    <th>Description</th>
-                    <th class="text-end">Price</th>
-                    <th class="text-center">Qty</th>
-                    <th class="text-end">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of itemsArray.controls; track $index; let idx = $index) {
+              <div class="position-relative" style="z-index: 1;">
+                <table class="table items-table mb-0">
+                  <thead>
                     <tr>
-                      <td>{{ idx + 1 }}</td>
-                      <td class="fw-semibold">{{ item.get('item_name')?.value }}</td>
-                      <td class="small">{{ item.get('description')?.value || '-' }}</td>
-                      <td class="text-end">{{ formatCurrency(item.get('price')?.value) }}</td>
-                      <td class="text-center">{{ item.get('quantity')?.value }}</td>
-                      <td class="text-end fw-bold">{{ formatCurrency(item.get('line_total')?.value) }}</td>
+                      <th style="width: 6%;" class="text-center">#</th>
+                      <th style="width: 24%;">product name</th>
+                      <th style="width: 31%;">Description</th>
+                      <th style="width: 17%;">Unit Cost {{ currency }}</th>
+                      <th style="width: 8%;">Qty</th>
+                      <th style="width: 14%;" class="text-end">Total {{ currency }}</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @for (item of itemsArray.controls; track $index; let idx = $index) {
+                      <tr>
+                        <td class="text-center">{{ idx + 1 }}</td>
+                        <td style="text-transform: uppercase;">{{ item.get('item_name')?.value }}</td>
+                        <td>{{ item.get('description')?.value || '-' }}</td>
+                        <td>{{ formatNum(item.get('price')?.value) }}</td>
+                        <td>{{ formatQty(item.get('quantity')?.value) }}</td>
+                        <td class="text-end">{{ formatNum(item.get('line_total')?.value) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <div class="items-table-bottom-bar"></div>
+              </div>
 
-              <!-- Totals Preview -->
-              <div class="row justify-content-end">
-                <div class="col-6">
-                  <div class="d-flex justify-content-between py-1 small">
-                    <span>Subtotal:</span>
-                    <span class="fw-semibold">{{ formatCurrency(calculatedSubtotal) }}</span>
+              <!-- Cheque, PayNow & Total -->
+              <div class="row align-items-start bottom-settlement-row position-relative" style="z-index: 1;">
+                <div class="col-7">
+                  <div class="cheque-badge">
+                    All Cheques should be crossed and made payable to
                   </div>
-                  <div class="d-flex justify-content-between py-1 small">
-                    <span>GST:</span>
-                    <span class="fw-semibold">{{ formatCurrency(calculatedTotalGst) }}</span>
+                  <div class="cheque-company-name">
+                    {{ (companySetting?.company_name || 'CHOLA LOGISTICS PTE LTD') | uppercase }}
                   </div>
-                  @if (invoiceForm.get('discount')?.value > 0) {
-                    <div class="d-flex justify-content-between py-1 small text-success">
-                      <span>Discount:</span>
-                      <span class="fw-semibold">- {{ formatCurrency(invoiceForm.get('discount')?.value) }}</span>
-                    </div>
-                  }
-                  <div class="d-flex justify-content-between py-2 border-top border-bottom fw-bold text-dark fs-5">
-                    <span>Grand Total:</span>
-                    <span style="color: #FF6200;">{{ formatCurrency(calculatedGrandTotal) }}</span>
+                  <div class="paynow-brand-badge">
+                    <svg width="136" height="25" viewBox="0 0 142 26">
+                      <text x="0" y="21" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="800" [attr.fill]="invoiceThemeColor" letter-spacing="0.5">PAYN</text>
+                      <circle cx="84" cy="13" r="9" fill="none" [attr.stroke]="invoiceThemeColor" stroke-width="3.2" />
+                      <path d="M79 13 L82.8 16.8 L89.5 9.5" fill="none" [attr.stroke]="invoiceThemeColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                      <text x="97" y="21" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="800" [attr.fill]="invoiceThemeColor">W</text>
+                    </svg>
+                  </div>
+                  <div class="uen-text">
+                    UEN: 201835067C
                   </div>
                 </div>
+                <div class="col-5">
+                  <div class="totals-container">
+                    @if (calculatedTotalGst > 0 || invoiceForm.get('discount')?.value > 0 || invoiceForm.get('additional_charges')?.value > 0) {
+                      <div class="d-flex justify-content-between py-1 px-2 sub-row">
+                        <span>Subtotal</span>
+                        <span>{{ formatNum(calculatedSubtotal) }}</span>
+                      </div>
+                      @if (calculatedTotalGst > 0) {
+                        <div class="d-flex justify-content-between py-1 px-2 sub-row">
+                          <span>GST</span>
+                          <span>{{ formatNum(calculatedTotalGst) }}</span>
+                        </div>
+                      }
+                      @if (invoiceForm.get('discount')?.value > 0) {
+                        <div class="d-flex justify-content-between py-1 px-2 sub-row">
+                          <span>Discount</span>
+                          <span>-{{ formatNum(invoiceForm.get('discount')?.value) }}</span>
+                        </div>
+                      }
+                      @if (invoiceForm.get('additional_charges')?.value > 0) {
+                        <div class="d-flex justify-content-between py-1 px-2 sub-row">
+                          <span>Additional Charges</span>
+                          <span>{{ formatNum(invoiceForm.get('additional_charges')?.value) }}</span>
+                        </div>
+                      }
+                    }
+                    <div class="d-flex justify-content-between align-items-center total-row">
+                      <span class="total-label">Total</span>
+                      <span class="total-value">{{ formatNum(calculatedGrandTotal) }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="system-footer-note text-center position-relative" style="z-index: 1;">
+                {{ companySetting?.invoice_footer || 'This is a system generated invoice no authorized signature needed.' }}
               </div>
             </div>
           </div>

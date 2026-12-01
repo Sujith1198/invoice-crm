@@ -19,6 +19,8 @@ class CompanySetting extends Model
         'invoice_prefix',
         'default_currency',
         'default_currency_symbol',
+        'theme_color',
+        'invoice_theme_color',
         'default_payment_terms',
         'invoice_footer',
         'terms_and_conditions',

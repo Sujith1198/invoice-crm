@@ -19,8 +19,10 @@ export class LoginComponent {
   private toastService = inject(ToastService);
 
   loginForm: FormGroup = this.fb.group({
-    email: ['admin@orangeinvoice.com', [Validators.required, Validators.email]],
-    password: ['password123', [Validators.required]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]],
+    // email: ['admin@orangeinvoice.com', [Validators.required, Validators.email]],
+    // password: ['password123', [Validators.required]],
   });
 
   loading = false;
@@ -32,7 +34,7 @@ export class LoginComponent {
   resetStep: 1 | 2 | 3 = 1;
 
   // Reset form states
-  resetEmail = 'admin@orangeinvoice.com';
+  resetEmail = '';
   resetOtp = '';
   newPassword = '';
   confirmPassword = '';

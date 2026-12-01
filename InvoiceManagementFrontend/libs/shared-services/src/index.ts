@@ -20,7 +20,7 @@ import {
 
 export const API_BASE_URL = (typeof window !== 'undefined' && (window as any).__ORANGE_API_URL__)
   ? (window as any).__ORANGE_API_URL__
-  : 'http://127.0.0.1:8000/api';
+  : 'https://backend-crm.digitalworldnest.com/api';
 
 export interface ToastMessage {
   id: string;
@@ -284,11 +284,15 @@ export class InvoiceService {
     return this.http.post<ApiResponse<{ payment: Payment; invoice: Invoice }>>(`${API_BASE_URL}/invoices/${invoiceId}/payments`, data);
   }
 
-  getPdfUrl(invoiceId: number): string {
-    return `${API_BASE_URL}/invoices/${invoiceId}/pdf`;
+  getPdfUrl(invoiceId: number, themeColor?: string): string {
+    const base = `${API_BASE_URL}/invoices/${invoiceId}/pdf`;
+    if (themeColor && /^#[0-9A-Fa-f]{6}$/.test(themeColor)) {
+      return `${base}?theme_color=${encodeURIComponent(themeColor)}`;
+    }
+    return base;
   }
 
-  sendInvoiceEmail(invoiceId: number, data: { email?: string; subject?: string; message?: string } = {}): Observable<ApiResponse<any>> {
+  sendInvoiceEmail(invoiceId: number, data: { email?: string; subject?: string; message?: string; theme_color?: string } = {}): Observable<ApiResponse<any>> {
     return this.http.post<ApiResponse<any>>(`${API_BASE_URL}/invoices/${invoiceId}/send-email`, data);
   }
 }
@@ -428,5 +432,175 @@ export class DocumentUploadService {
 
   finalizeInvoice(invoiceId: number): Observable<ApiResponse<Invoice>> {
     return this.http.post<ApiResponse<Invoice>>(`${API_BASE_URL}/invoices/${invoiceId}/finalize`, {});
+  }
+}
+
+export interface ThemePreset {
+  id: string;
+  name: string;
+  primary: string;
+  deep: string;
+  light: string;
+  soft: string;
+  contrast: string;
+}
+
+export const THEME_PRESETS: ThemePreset[] = [
+  { id: 'plum', name: 'Plum Purple', primary: '#711C6C', deep: '#52124E', light: '#8E2788', soft: '#FAF4FA', contrast: '#FFFFFF' },
+  { id: 'orange', name: 'Sunset Orange', primary: '#FF9D00', deep: '#FF6200', light: '#FFAB00', soft: '#FFF8E1', contrast: '#242424' },
+  { id: 'blue', name: 'Royal Blue', primary: '#2563EB', deep: '#1E3A8A', light: '#3B82F6', soft: '#EFF6FF', contrast: '#FFFFFF' },
+  { id: 'emerald', name: 'Emerald Green', primary: '#059669', deep: '#065F46', light: '#10B981', soft: '#ECFDF5', contrast: '#FFFFFF' },
+  { id: 'crimson', name: 'Crimson Red', primary: '#DC2626', deep: '#991B1B', light: '#EF4444', soft: '#FEF2F2', contrast: '#FFFFFF' },
+  { id: 'teal', name: 'Teal Ocean', primary: '#0D9488', deep: '#115E59', light: '#14B8A6', soft: '#F0FDFA', contrast: '#FFFFFF' },
+  { id: 'indigo', name: 'Indigo Slate', primary: '#4F46E5', deep: '#312E81', light: '#6366F1', soft: '#EEF2FF', contrast: '#FFFFFF' },
+  { id: 'charcoal', name: 'Charcoal Dark', primary: '#334155', deep: '#0F172A', light: '#475569', soft: '#F1F5F9', contrast: '#FFFFFF' },
+];
+
+@Injectable({ providedIn: 'root' })
+export class ThemeService {
+  private readonly APP_COLOR_KEY = 'crm_app_theme_color';
+  private readonly INVOICE_COLOR_KEY = 'crm_invoice_theme_color';
+
+  readonly presets = THEME_PRESETS;
+
+  private appColorSubject = new BehaviorSubject<string>(this.readStoredColor(this.APP_COLOR_KEY, '#FF9D00'));
+  private invoiceColorSubject = new BehaviorSubject<string>(this.readStoredColor(this.INVOICE_COLOR_KEY, '#711C6C'));
+
+  public appColor$ = this.appColorSubject.asObservable();
+  public invoiceColor$ = this.invoiceColorSubject.asObservable();
+
+  constructor() {
+    this.applyAppTheme(this.appColorSubject.value, false);
+    this.applyInvoiceTheme(this.invoiceColorSubject.value, false);
+  }
+
+  get currentAppColor(): string {
+    return this.appColorSubject.value;
+  }
+
+  get currentInvoiceColor(): string {
+    return this.invoiceColorSubject.value;
+  }
+
+  private readStoredColor(key: string, fallback: string): string {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const val = localStorage.getItem(key);
+        if (val && /^#[0-9A-Fa-f]{6}$/.test(val)) {
+          return val.toUpperCase();
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return fallback;
+  }
+
+  private writeStoredColor(key: string, val: string): void {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, val);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private hexToRgb(hex: string): { r: number; g: number; b: number } {
+    const clean = hex.replace('#', '');
+    const num = parseInt(clean, 16);
+    return {
+      r: (num >> 16) & 255,
+      g: (num >> 8) & 255,
+      b: num & 255,
+    };
+  }
+
+  private shadeHex(hex: string, factor: number): string {
+    const { r, g, b } = this.hexToRgb(hex);
+    const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+    const adjust = (c: number) => (factor >= 0 ? clamp(c + (255 - c) * factor) : clamp(c * (1 + factor)));
+    const toHex = (c: number) => c.toString(16).padStart(2, '0');
+    return `#${toHex(adjust(r))}${toHex(adjust(g))}${toHex(adjust(b))}`.toUpperCase();
+  }
+
+  private isLightColor(hex: string): boolean {
+    const { r, g, b } = this.hexToRgb(hex);
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance > 0.62;
+  }
+
+  private resolvePalette(hex: string): ThemePreset {
+    const upper = /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex.toUpperCase() : '#FF9D00';
+    const preset = this.presets.find(p => p.primary.toUpperCase() === upper);
+    if (preset) return preset;
+
+    return {
+      id: 'custom',
+      name: 'Custom',
+      primary: upper,
+      deep: this.shadeHex(upper, -0.25),
+      light: this.shadeHex(upper, 0.15),
+      soft: this.shadeHex(upper, 0.9),
+      contrast: this.isLightColor(upper) ? '#242424' : '#FFFFFF',
+    };
+  }
+
+  applyAppTheme(hex: string, persist = true): void {
+    const palette = this.resolvePalette(hex);
+    const { r, g, b } = this.hexToRgb(palette.primary);
+
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      root.style.setProperty('--primary-orange', palette.light);
+      root.style.setProperty('--secondary-orange', palette.primary);
+      root.style.setProperty('--accent-orange', palette.deep);
+      root.style.setProperty('--deep-orange', palette.deep);
+      root.style.setProperty('--theme-primary', palette.primary);
+      root.style.setProperty('--theme-deep', palette.deep);
+      root.style.setProperty('--theme-light', palette.light);
+      root.style.setProperty('--theme-soft', palette.soft);
+      root.style.setProperty('--theme-contrast', palette.contrast);
+      root.style.setProperty('--theme-rgb', `${r}, ${g}, ${b}`);
+      root.style.setProperty('--theme-focus-ring', `rgba(${r}, ${g}, ${b}, 0.25)`);
+      root.style.setProperty('--theme-shadow', `rgba(${r}, ${g}, ${b}, 0.28)`);
+    }
+
+    if (persist) {
+      this.writeStoredColor(this.APP_COLOR_KEY, palette.primary);
+    }
+    this.appColorSubject.next(palette.primary);
+  }
+
+  applyInvoiceTheme(hex: string, persist = true): void {
+    const validHex = /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex.toUpperCase() : '#711C6C';
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.setProperty('--invoice-theme-color', validHex);
+    }
+    if (persist) {
+      this.writeStoredColor(this.INVOICE_COLOR_KEY, validHex);
+    }
+    this.invoiceColorSubject.next(validHex);
+  }
+
+  applyUnifiedTheme(hex: string): void {
+    this.applyAppTheme(hex, true);
+    this.applyInvoiceTheme(hex, true);
+  }
+
+  syncFromCompanySettings(settings: CompanySetting | null | undefined): void {
+    if (!settings) return;
+    if (settings.theme_color && /^#[0-9A-Fa-f]{6}$/.test(settings.theme_color)) {
+      const hasLocal = typeof localStorage !== 'undefined' && !!localStorage.getItem(this.APP_COLOR_KEY);
+      if (!hasLocal) {
+        this.applyAppTheme(settings.theme_color, true);
+      }
+    }
+    if (settings.invoice_theme_color && /^#[0-9A-Fa-f]{6}$/.test(settings.invoice_theme_color)) {
+      const hasLocal = typeof localStorage !== 'undefined' && !!localStorage.getItem(this.INVOICE_COLOR_KEY);
+      if (!hasLocal) {
+        this.applyInvoiceTheme(settings.invoice_theme_color, true);
+      }
+    }
   }
 }

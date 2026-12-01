@@ -2,307 +2,290 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Invoice {{ $invoice->invoice_number }}</title>
+    <title>Tax Invoice {{ $invoice->invoice_number }}</title>
+    @php
+        $activeThemeColor = (isset($themeColor) && preg_match('/^#[0-9A-Fa-f]{6}$/', $themeColor))
+            ? $themeColor
+            : ((isset($settings->invoice_theme_color) && preg_match('/^#[0-9A-Fa-f]{6}$/', $settings->invoice_theme_color))
+                ? $settings->invoice_theme_color
+                : '#711C6C');
+    @endphp
     <style>
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'DejaVu Sans', sans-serif;
-            color: #242424;
+            font-family: 'DejaVu Sans', Helvetica, Arial, sans-serif;
+            color: #222222;
+        }
+        @page {
+            margin: 26px 34px 26px 34px;
+            size: a4 portrait;
         }
         body {
-            padding: 36px 42px;
             background: #ffffff;
-            font-size: 12px;
-            line-height: 1.5;
-            font-family: 'DejaVu Sans', sans-serif;
+            font-size: 11px;
+            line-height: 1.4;
+            padding: 12px 14px;
+        }
+        .watermark {
+            position: fixed;
+            top: 34%;
+            left: 50%;
+            width: 440px;
+            margin-left: -220px;
+            text-align: center;
+            opacity: 0.08;
+            z-index: -1000;
         }
         .header-table {
             width: 100%;
-            margin-bottom: 24px;
-            border-bottom: 3px solid #FFAB00;
-            padding-bottom: 18px;
-        }
-        .logo-text {
-            font-size: 17px;
-            font-weight: 800;
-            color: #FF6200;
-            letter-spacing: -0.2px;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
-        .logo-dot {
-            display: inline-block;
-            width: 10px;
-            height: 10px;
-            background-color: #FFAB00;
-            border-radius: 50%;
-            margin-right: 6px;
-            vertical-align: middle;
-        }
-        .logo-tag {
-            font-size: 10.5px;
-            color: #666666;
-            margin-top: 2px;
-        }
-        .invoice-title {
-            text-align: right;
-            font-size: 20px;
-            font-weight: 800;
-            color: #242424;
-            letter-spacing: 0.5px;
-            white-space: nowrap;
-        }
-        .invoice-number {
-            text-align: right;
-            font-size: 15px;
-            font-weight: 700;
-            color: #F77F23;
-            margin-top: 3px;
-            letter-spacing: 0.5px;
-        }
-        .status-badge {
-            display: inline-block;
-            padding: 4px 12px;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            border-radius: 12px;
-            background: #FFF3E0;
-            color: #FF6200;
-            border: 1px solid #FFAB00;
-            margin-top: 4px;
-        }
-        .status-paid {
-            background: #E8F5E9;
-            color: #2E7D32;
-            border-color: #A5D6A7;
-        }
-        .info-table {
-            width: 100%;
-            margin-bottom: 24px;
-        }
-        .info-col {
-            vertical-align: top;
-            width: 50%;
-        }
-        .section-label {
-            font-size: 10px;
-            font-weight: 700;
-            color: #888888;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            margin-bottom: 6px;
-        }
-        .entity-name {
-            font-size: 15px;
-            font-weight: 700;
-            color: #242424;
-            margin-bottom: 4px;
-        }
-        .entity-detail {
-            font-size: 12px;
-            color: #555555;
-            line-height: 1.4;
-        }
-        .meta-table {
-            width: 100%;
+            margin-bottom: 16px;
             border-collapse: collapse;
         }
-        .meta-table td {
-            padding: 3px 0;
-            font-size: 12px;
-        }
-        .meta-label {
-            color: #666666;
-            font-weight: 600;
-            width: 45%;
-        }
-        .meta-val {
+        .header-meta {
             text-align: right;
+            vertical-align: top;
+            padding-top: 2px;
+        }
+        .invoice-date {
+            font-size: 13.5px;
+            font-weight: 400;
+            color: #222222;
+            margin-bottom: 3px;
+        }
+        .invoice-number-title {
+            font-size: 16.5px;
             font-weight: 700;
-            color: #242424;
+            color: #111111;
+            letter-spacing: -0.2px;
+        }
+        .address-table {
+            width: 100%;
+            margin-bottom: 20px;
+            border-collapse: collapse;
+        }
+        .address-col {
+            vertical-align: top;
+            font-size: 11px;
+            line-height: 1.45;
+            color: #222222;
+        }
+        .address-label {
+            color: #333333;
+            font-weight: 400;
+        }
+        .company-name-bold {
+            font-size: 13px;
+            font-weight: 600;
+            color: #111111;
+            margin: 1px 0 2px 0;
+        }
+        .to-name-bold {
+            font-size: 13px;
+            font-weight: 600;
+            color: #111111;
+            margin: 1px 0 2px 0;
         }
         .items-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 24px;
+            margin-bottom: 0;
         }
         .items-table th {
-            background: #FFAB00;
+            background-color: {{ $activeThemeColor }};
             color: #ffffff;
             font-size: 11px;
             font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            padding: 10px 12px;
+            padding: 8px 8px;
             text-align: left;
+            border: none;
         }
-        .items-table th.text-right, .items-table td.text-right {
-            text-align: right;
-        }
-        .items-table th.text-center, .items-table td.text-center {
+        .items-table th.text-center {
             text-align: center;
         }
+        .items-table th.text-right {
+            text-align: right;
+        }
         .items-table td {
-            padding: 11px 12px;
-            border-bottom: 1px solid #EAEAEA;
-            font-size: 12px;
-            vertical-align: top;
-        }
-        .items-table tr:nth-child(even) td {
-            background: #FAFAFA;
-        }
-        .item-name {
-            font-weight: 700;
-            color: #242424;
-            font-size: 12px;
-        }
-        .item-desc {
+            padding: 9px 8px;
             font-size: 11px;
-            color: #777777;
-            margin-top: 3px;
+            vertical-align: top;
+            border-bottom: 1px solid #DCDCDC;
+            color: #222222;
         }
-        .summary-container {
+        .items-table tr:last-child td {
+            border-bottom: none;
+        }
+        .items-table td.text-center {
+            text-align: center;
+        }
+        .items-table td.text-right {
+            text-align: right;
+        }
+        .table-bottom-bar {
             width: 100%;
-            margin-bottom: 24px;
+            border-bottom: 1.5px solid {{ $activeThemeColor }};
+            margin-bottom: 72px;
         }
-        .summary-left {
-            width: 55%;
-            vertical-align: top;
-            padding-right: 20px;
+        .footer-section {
+            width: 100%;
+            border-collapse: collapse;
         }
-        .summary-right {
-            width: 45%;
-            vertical-align: top;
+        .cheque-badge {
+            display: inline-block;
+            background-color: #B8DFC0;
+            color: #1B4D24;
+            padding: 1px 4px;
+            font-size: 10.5px;
+            font-weight: 500;
+            margin-bottom: 3px;
+            line-height: 1.25;
+        }
+        .cheque-company {
+            font-size: 13px;
+            font-weight: 600;
+            color: #111111;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .paynow-wrap {
+            margin-bottom: 8px;
+        }
+        .uen-text {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #111111;
         }
         .totals-table {
             width: 100%;
             border-collapse: collapse;
+            border-top: 1px solid {{ $activeThemeColor }};
+            border-bottom: 1.5px solid {{ $activeThemeColor }};
         }
         .totals-table td {
-            padding: 6px 12px;
-            font-size: 12px;
-        }
-        .totals-table tr.grand-row td {
-            background: #FFF8E1;
-            border-top: 2px solid #FFAB00;
-            border-bottom: 2px solid #FFAB00;
-            font-size: 15px;
-            font-weight: 800;
-            color: #FF6200;
-            padding: 10px 12px;
-        }
-        .totals-table tr.balance-row td {
+            padding: 9px 6px;
             font-size: 13px;
-            font-weight: 700;
-            color: #C62828;
-            padding-top: 8px;
+            color: #222222;
         }
-        .note-box {
-            background: #FDFBF7;
-            border-left: 3px solid #F77F23;
-            padding: 10px 14px;
-            border-radius: 4px;
-            margin-bottom: 14px;
-        }
-        .note-title {
+        .totals-table tr.sub-row td {
+            padding: 4px 6px;
             font-size: 11px;
-            font-weight: 700;
-            color: #F77F23;
-            text-transform: uppercase;
-            margin-bottom: 4px;
+            color: #444444;
+            border-bottom: 1px solid #eeeeee;
         }
-        .note-content {
-            font-size: 11px;
+        .totals-table td.total-label {
+            font-weight: 500;
+            color: #222222;
+        }
+        .totals-table td.total-val {
+            text-align: right;
+            font-weight: 500;
+            color: #111111;
+            font-size: 13.5px;
+        }
+        .notes-section {
+            margin-top: 18px;
+            font-size: 10.5px;
             color: #555555;
-            line-height: 1.4;
         }
-        .footer-note {
+        .system-footer {
+            position: fixed;
+            bottom: 14px;
+            left: 0;
+            right: 0;
             text-align: center;
             font-size: 11px;
-            color: #888888;
-            margin-top: 30px;
-            border-top: 1px solid #EAEAEA;
-            padding-top: 14px;
+            font-style: italic;
+            color: #111111;
         }
     </style>
 </head>
 <body>
 
-    <!-- Header -->
+    @php
+        $cleanInvoiceNumber = preg_replace('/^(INV|INVOICE)[-_#\s]*/i', '', $invoice->invoice_number);
+        $cleanInvoiceNumber = ltrim($cleanInvoiceNumber, '# ');
+        $currency = $settings->default_currency ?? 'SGD';
+        $invoiceDate = \Carbon\Carbon::parse($invoice->invoice_date)->format('d/m/Y');
+
+        // Crisp SVG Data URIs for DomPDF
+        $logoCheckSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="38" viewBox="0 0 44 38"><rect width="44" height="38" fill="' . $activeThemeColor . '"/><path d="M10 18 L18.5 29 L43 3" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter"/></svg>';
+        $logoCheckUri = 'data:image/svg+xml;base64,' . base64_encode($logoCheckSvg);
+
+        $paynowSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="142" height="26" viewBox="0 0 142 26">'
+            . '<text x="0" y="21" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="800" fill="' . $activeThemeColor . '" letter-spacing="0.5">PAYN</text>'
+            . '<circle cx="84" cy="13" r="9" fill="none" stroke="' . $activeThemeColor . '" stroke-width="3.2"/>'
+            . '<path d="M79 13 L82.8 16.8 L89.5 9.5" fill="none" stroke="' . $activeThemeColor . '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
+            . '<text x="97" y="21" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="800" fill="' . $activeThemeColor . '">W</text>'
+            . '</svg>';
+        $paynowUri = 'data:image/svg+xml;base64,' . base64_encode($paynowSvg);
+    @endphp
+
+    <!-- Watermark in Background -->
+    <div class="watermark">
+        <table style="border-collapse: collapse; margin: 0 auto;">
+            <tr>
+                <td style="vertical-align: middle; padding-right: 10px;">
+                    <img src="{{ $logoCheckUri }}" width="78" height="68" alt="" />
+                </td>
+                <td style="vertical-align: middle; text-align: left;">
+                    <div style="font-size: 36px; font-weight: 700; color: {{ $activeThemeColor }}; line-height: 0.98;">Permit</div>
+                    <div style="font-size: 36px; font-weight: 700; color: {{ $activeThemeColor }}; line-height: 0.98;">Declaration</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Header Section -->
     <table class="header-table">
         <tr>
-            <td style="vertical-align: top; width: 64%;">
-                <div class="logo-text"><span class="logo-dot"></span>{{ $settings->company_name ?? 'ORANGE INVOICE' }}</div>
-                <div class="logo-tag">Invoicing & Customer Management System</div>
-                <div class="entity-detail" style="margin-top: 6px;">
-                    {{ $settings->company_address ?? 'Commercial Tech Complex, India' }}<br>
-                    Phone: {{ $settings->phone_number ?? '+91 98765 43210' }} | Email: {{ $settings->email ?? 'support@orangeinvoice.com' }}<br>
-                    @if(!empty($settings->gstin))
-                        <strong>GSTIN:</strong> {{ $settings->gstin }}
-                    @endif
-                </div>
+            <td style="vertical-align: top; width: 56%;">
+                <table style="border-collapse: collapse;">
+                    <tr>
+                        <td style="vertical-align: middle; padding-right: 6px;">
+                            <img src="{{ $logoCheckUri }}" width="44" height="38" alt="Permit Declaration" />
+                        </td>
+                        <td style="vertical-align: middle;">
+                            <div style="font-size: 20px; font-weight: 700; color: {{ $activeThemeColor }}; line-height: 0.96;">Permit</div>
+                            <div style="font-size: 20px; font-weight: 700; color: {{ $activeThemeColor }}; line-height: 0.96;">Declaration</div>
+                        </td>
+                    </tr>
+                </table>
             </td>
-            <td style="vertical-align: top; width: 36%; text-align: right;">
-                <div class="invoice-title">TAX INVOICE</div>
-                @php
-                    $cleanInvoiceNumber = preg_replace('/^(INV|INVOICE)[-_#\s]*/i', '', $invoice->invoice_number);
-                    $cleanInvoiceNumber = ltrim($cleanInvoiceNumber, '# ');
-                @endphp
-                <div class="invoice-number">{{ $cleanInvoiceNumber }}</div>
-                <div style="margin-top: 6px;">
-                    <span class="status-badge {{ $invoice->status === 'Paid' ? 'status-paid' : '' }}">
-                        {{ $invoice->status }}
-                    </span>
-                </div>
+            <td class="header-meta" style="width: 44%;">
+                <div class="invoice-date">Date : {{ $invoiceDate }}</div>
+                <div class="invoice-number-title">Invoice #{{ $cleanInvoiceNumber }}</div>
             </td>
         </tr>
     </table>
 
-    <!-- Bill To & Metadata -->
-    <table class="info-table">
+    <!-- Address Section (From & To) -->
+    <table class="address-table">
         <tr>
-            <td class="info-col">
-                <div class="section-label">Billed To</div>
-                <div class="entity-name">{{ $invoice->customer_name }}</div>
-                @if(!empty($invoice->company_name))
-                    <div style="font-weight: 600; color: #444; font-size: 12px;">{{ $invoice->company_name }}</div>
-                @endif
-                <div class="entity-detail">
-                    {!! nl2br(e($invoice->customer_address)) !!}<br>
-                    @if(!empty($invoice->customer_phone))
-                        Phone: {{ $invoice->customer_phone }}<br>
-                    @endif
-                    @if(!empty($invoice->customer_email))
-                        Email: {{ $invoice->customer_email }}<br>
-                    @endif
-                    @if(!empty($invoice->payment_method))
-                        Payment Method: <strong>{{ $invoice->payment_method }}</strong>
-                    @endif
-                </div>
+            <td class="address-col" style="width: 57%; padding-right: 18px;">
+                <div class="address-label">From:</div>
+                <div class="company-name-bold">{{ $settings->company_name ?? 'Chola Logistics Pte Ltd' }}</div>
+                <div>{{ $settings->company_address ?? 'Blk-640, Rowell Road, #01-54, Singapore 200640' }}</div>
+                <div>Tel: {{ $settings->phone_number ?? '+65 62917747 | HP: +65 90144400' }}</div>
+                <div>Email: {{ $settings->email ?? 'accounts@permitdeclaration.com.sg' }}</div>
+                <div>www.permitdeclaration.com.sg</div>
+                <div>Contact: +65 8977 6622</div>
             </td>
-            <td class="info-col" style="padding-left: 30px;">
-                <div class="section-label">Invoice Details</div>
-                <table class="meta-table">
-                    <tr>
-                        <td class="meta-label">Invoice Date:</td>
-                        <td class="meta-val">{{ \Carbon\Carbon::parse($invoice->invoice_date)->format('d M, Y') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">Due Date:</td>
-                        <td class="meta-val">{{ \Carbon\Carbon::parse($invoice->due_date)->format('d M, Y') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">Payment Terms:</td>
-                        <td class="meta-val">{{ $invoice->payment_terms ?? 'Due on Receipt' }}</td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">Currency:</td>
-                        <td class="meta-val">{{ $settings->default_currency ?? 'INR' }}</td>
-                    </tr>
-                </table>
+            <td class="address-col" style="width: 43%;">
+                @if(!empty($invoice->company_name))
+                    <div><span class="address-label">To:</span> {{ $invoice->company_name }}</div>
+                    <div class="to-name-bold">Name: {{ $invoice->customer_name }}</div>
+                @else
+                    <div><span class="address-label">To:</span> {{ $invoice->customer_name }}</div>
+                    <div class="to-name-bold">Name: {{ $invoice->customer_name }}</div>
+                @endif
+                @if(!empty($invoice->customer_address))
+                    <div><span class="address-label">Address:</span> {!! nl2br(e($invoice->customer_address)) !!}</div>
+                @endif
+                @if(!empty($invoice->customer_phone))
+                    <div><span class="address-label">Phone:</span> {{ $invoice->customer_phone }}</div>
+                @endif
             </td>
         </tr>
     </table>
@@ -311,120 +294,88 @@
     <table class="items-table">
         <thead>
             <tr>
-                <th style="width: 6%;" class="text-center">S.No</th>
-                <th style="width: 32%;">Item</th>
-                <th style="width: 26%;">Proceed / Description</th>
-                <th style="width: 12%;" class="text-right">Price</th>
-                <th style="width: 8%;" class="text-center">Qty</th>
-                <th style="width: 16%;" class="text-right">Total</th>
+                <th style="width: 6%;" class="text-center">#</th>
+                <th style="width: 24%;">product name</th>
+                <th style="width: 31%;">Description</th>
+                <th style="width: 17%;">Unit Cost {{ $currency }}</th>
+                <th style="width: 8%;">Qty</th>
+                <th style="width: 14%;" class="text-right">Total {{ $currency }}</th>
             </tr>
         </thead>
         <tbody>
             @foreach($invoice->items as $idx => $item)
                 <tr>
                     <td class="text-center">{{ $idx + 1 }}</td>
-                    <td>
-                        <div class="item-name">{{ $item->item_name }}</div>
-                    </td>
-                    <td>
-                        <div class="item-desc">{{ $item->description ?? '-' }}</div>
-                        @if($item->gst_percentage > 0)
-                            <div style="font-size: 10px; color: #888;">GST: {{ $item->gst_percentage }}% ({{ number_format($item->gst_amount, 2) }})</div>
-                        @endif
-                    </td>
-                    <td class="text-right">{{ number_format($item->price, 2) }}</td>
-                    <td class="text-center">{{ number_format($item->quantity, 0) }}</td>
-                    <td class="text-right" style="font-weight: 700;">{{ number_format($item->line_total, 2) }}</td>
+                    <td style="text-transform: uppercase;">{{ $item->item_name }}</td>
+                    <td>{{ $item->description ?: '-' }}</td>
+                    <td>{{ number_format($item->price, 2) }}</td>
+                    <td>{{ rtrim(rtrim(number_format($item->quantity, 2), '0'), '.') }}</td>
+                    <td class="text-right">{{ number_format($item->line_total, 2) }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
+    <div class="table-bottom-bar"></div>
 
-    <!-- Summary Section -->
-    <table class="summary-container">
+    <!-- Cheque / PayNow & Total Section -->
+    <table class="footer-section">
         <tr>
-            <td class="summary-left">
-                @if(!empty($invoice->notes))
-                    <div class="note-box">
-                        <div class="note-title">Notes / Remarks</div>
-                        <div class="note-content">{{ $invoice->notes }}</div>
-                    </div>
-                @endif
-
-                @if(!empty($invoice->terms_and_conditions))
-                    <div class="note-box">
-                        <div class="note-title">Terms & Conditions</div>
-                        <div class="note-content">{{ $invoice->terms_and_conditions }}</div>
-                    </div>
-                @endif
-
-                @if($invoice->payments->count() > 0)
-                    <div style="margin-top: 10px;">
-                        <div class="section-label">Payment History</div>
-                        <table style="width: 100%; font-size: 11px; border-collapse: collapse;">
-                            <thead>
-                                <tr style="border-bottom: 1px solid #ddd;">
-                                    <th style="text-align: left; padding: 4px;">Date</th>
-                                    <th style="text-align: left; padding: 4px;">Ref / Method</th>
-                                    <th style="text-align: right; padding: 4px;">Amount</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($invoice->payments as $pay)
-                                    <tr style="border-bottom: 1px solid #eee;">
-                                        <td style="padding: 4px;">{{ \Carbon\Carbon::parse($pay->payment_date)->format('d M, Y') }}</td>
-                                        <td style="padding: 4px;">{{ $pay->payment_number }} ({{ $pay->payment_method }})</td>
-                                        <td style="padding: 4px; text-align: right; font-weight: 600;">{{ number_format($pay->amount, 2) }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @endif
+            <td style="vertical-align: top; width: 57%;">
+                <div class="cheque-badge">All Cheques should be crossed and made payable to</div>
+                <div class="cheque-company">
+                    {{ strtoupper($settings->company_name ?? 'CHOLA LOGISTICS PTE LTD') }}
+                </div>
+                <div class="paynow-wrap">
+                    <img src="{{ $paynowUri }}" width="136" height="25" alt="PAYNOW" />
+                </div>
+                <div class="uen-text">
+                    UEN: 201835067C
+                </div>
             </td>
-            <td class="summary-right">
+            <td style="vertical-align: top; width: 43%;">
                 <table class="totals-table">
+                    @if($invoice->total_gst > 0 || $invoice->discount > 0 || $invoice->additional_charges > 0)
+                        <tr class="sub-row">
+                            <td>Subtotal</td>
+                            <td style="text-align: right;">{{ number_format($invoice->subtotal, 2) }}</td>
+                        </tr>
+                        @if($invoice->total_gst > 0)
+                            <tr class="sub-row">
+                                <td>GST</td>
+                                <td style="text-align: right;">{{ number_format($invoice->total_gst, 2) }}</td>
+                            </tr>
+                        @endif
+                        @if($invoice->discount > 0)
+                            <tr class="sub-row">
+                                <td>Discount</td>
+                                <td style="text-align: right;">-{{ number_format($invoice->discount, 2) }}</td>
+                            </tr>
+                        @endif
+                        @if($invoice->additional_charges > 0)
+                            <tr class="sub-row">
+                                <td>Additional Charges</td>
+                                <td style="text-align: right;">{{ number_format($invoice->additional_charges, 2) }}</td>
+                            </tr>
+                        @endif
+                    @endif
                     <tr>
-                        <td style="color: #666;">Subtotal:</td>
-                        <td style="text-align: right; font-weight: 600;">{{ number_format($invoice->subtotal, 2) }}</td>
-                    </tr>
-                    @if($invoice->total_gst > 0)
-                        <tr>
-                            <td style="color: #666;">Total GST:</td>
-                            <td style="text-align: right; font-weight: 600;">{{ number_format($invoice->total_gst, 2) }}</td>
-                        </tr>
-                    @endif
-                    @if($invoice->discount > 0)
-                        <tr>
-                            <td style="color: #2E7D32;">Discount (-):</td>
-                            <td style="text-align: right; font-weight: 600; color: #2E7D32;">- {{ number_format($invoice->discount, 2) }}</td>
-                        </tr>
-                    @endif
-                    @if($invoice->additional_charges > 0)
-                        <tr>
-                            <td style="color: #666;">Additional Charges (+):</td>
-                            <td style="text-align: right; font-weight: 600;">{{ number_format($invoice->additional_charges, 2) }}</td>
-                        </tr>
-                    @endif
-                    <tr class="grand-row">
-                        <td>Grand Total:</td>
-                        <td style="text-align: right;">{{ number_format($invoice->grand_total, 2) }}</td>
-                    </tr>
-                    <tr>
-                        <td style="color: #2E7D32; font-weight: 600;">Amount Paid:</td>
-                        <td style="text-align: right; font-weight: 700; color: #2E7D32;">{{ number_format($invoice->amount_paid, 2) }}</td>
-                    </tr>
-                    <tr class="balance-row">
-                        <td>Balance Due:</td>
-                        <td style="text-align: right;">{{ number_format($invoice->balance_due, 2) }}</td>
+                        <td class="total-label">Total</td>
+                        <td class="total-val">{{ number_format($invoice->grand_total, 2) }}</td>
                     </tr>
                 </table>
             </td>
         </tr>
     </table>
 
-    <div class="footer-note">
-        {{ $settings->invoice_footer ?? 'Thank you for your business! For inquiries, please contact ' . ($settings->email ?? 'billing@orangeinvoice.com') }}
+    @if(!empty($invoice->notes))
+        <div class="notes-section">
+            <strong>Notes:</strong> {{ $invoice->notes }}
+        </div>
+    @endif
+
+    <!-- System Generated Footer -->
+    <div class="system-footer">
+        {{ $settings->invoice_footer ?? 'This is a system generated invoice no authorized signature needed.' }}
     </div>
 
 </body>

@@ -2,7 +2,7 @@ import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { InvoiceService, ToastService } from '@invoice-mgmt/shared-services';
+import { InvoiceService, ThemeService, ToastService } from '@invoice-mgmt/shared-services';
 import { Invoice, PaginatedResponse } from '@invoice-mgmt/shared-models';
 import { formatCurrency, formatDate, getStatusBadgeClass } from '@invoice-mgmt/shared-utils';
 import { ConfirmDialogComponent, EmptyStateComponent, LoadingSpinnerComponent, PaginationComponent } from '@invoice-mgmt/shared-ui';
@@ -26,6 +26,7 @@ export class InvoiceListComponent implements OnInit {
   private invoiceService = inject(InvoiceService);
   private toastService = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
+  private themeService = inject(ThemeService);
 
   loading = true;
   pagination: PaginatedResponse<Invoice> | null = null;
@@ -104,7 +105,7 @@ export class InvoiceListComponent implements OnInit {
   }
 
   downloadPdf(invoice: Invoice) {
-    const url = this.invoiceService.getPdfUrl(invoice.id);
+    const url = this.invoiceService.getPdfUrl(invoice.id, this.themeService.currentInvoiceColor);
     window.open(url, '_blank');
   }
 
@@ -113,7 +114,10 @@ export class InvoiceListComponent implements OnInit {
 
     const emailToSend = invoice.customer?.email || invoice.customer_email;
     this.sendingEmailId = invoice.id;
-    this.invoiceService.sendInvoiceEmail(invoice.id, { email: emailToSend }).subscribe({
+    this.invoiceService.sendInvoiceEmail(invoice.id, {
+      email: emailToSend,
+      theme_color: this.themeService.currentInvoiceColor,
+    }).subscribe({
       next: (res: any) => {
         this.sendingEmailId = null;
         this.toastService.success(res.message || `Invoice sent to customer email!`, 'Email Dispatched');

@@ -156,6 +156,85 @@
             </div>
           </div>
 
+          <!-- Section 4: Color Theme & Branding -->
+          <h6 class="fw-bold text-dark mb-3 border-bottom pb-2">
+            4. Application &amp; Tax Invoice Color Theme
+          </h6>
+
+          <div class="row g-4 mb-4">
+            <!-- App UI Theme Color -->
+            <div class="col-12 col-md-6">
+              <label class="form-label d-flex justify-content-between align-items-center">
+                <span>Application UI Theme Color</span>
+                <span class="badge bg-light text-dark border font-monospace">{{ settingsForm.get('theme_color')?.value }}</span>
+              </label>
+              <div class="d-flex flex-wrap align-items-center gap-2 p-3 rounded-3 bg-light border">
+                @for (p of themePresets; track p.id) {
+                  <button
+                    type="button"
+                    class="btn p-0 rounded-circle d-flex align-items-center justify-content-center"
+                    [style.background]="p.primary"
+                    [style.width.px]="32"
+                    [style.height.px]="32"
+                    [style.border]="(settingsForm.get('theme_color')?.value || '').toUpperCase() === p.primary ? '3px solid #111' : '2px solid #fff'"
+                    [style.box-shadow]="'0 2px 6px rgba(0,0,0,0.18)'"
+                    [title]="p.name"
+                    (click)="selectAppTheme(p.primary)"
+                  >
+                    @if ((settingsForm.get('theme_color')?.value || '').toUpperCase() === p.primary) {
+                      <span style="color: #fff; font-size: 13px; font-weight: bold;">✓</span>
+                    }
+                  </button>
+                }
+                <input
+                  type="color"
+                  class="form-control form-control-color p-0 border-0 ms-1"
+                  style="width: 34px; height: 32px; cursor: pointer;"
+                  [value]="settingsForm.get('theme_color')?.value || '#FF9D00'"
+                  (input)="selectAppTheme($any($event.target).value)"
+                  title="Pick Custom App Color"
+                />
+              </div>
+              <div class="form-text small">Controls sidebar, topbar, buttons, highlights, and primary accents.</div>
+            </div>
+
+            <!-- Tax Invoice Theme Color -->
+            <div class="col-12 col-md-6">
+              <label class="form-label d-flex justify-content-between align-items-center">
+                <span>Tax Invoice Theme Color (View, Print, PDF &amp; Email)</span>
+                <span class="badge bg-light text-dark border font-monospace">{{ settingsForm.get('invoice_theme_color')?.value }}</span>
+              </label>
+              <div class="d-flex flex-wrap align-items-center gap-2 p-3 rounded-3 bg-light border">
+                @for (p of themePresets; track p.id) {
+                  <button
+                    type="button"
+                    class="btn p-0 rounded-circle d-flex align-items-center justify-content-center"
+                    [style.background]="p.primary"
+                    [style.width.px]="32"
+                    [style.height.px]="32"
+                    [style.border]="(settingsForm.get('invoice_theme_color')?.value || '').toUpperCase() === p.primary ? '3px solid #111' : '2px solid #fff'"
+                    [style.box-shadow]="'0 2px 6px rgba(0,0,0,0.18)'"
+                    [title]="p.name"
+                    (click)="selectInvoiceTheme(p.primary)"
+                  >
+                    @if ((settingsForm.get('invoice_theme_color')?.value || '').toUpperCase() === p.primary) {
+                      <span style="color: #fff; font-size: 13px; font-weight: bold;">✓</span>
+                    }
+                  </button>
+                }
+                <input
+                  type="color"
+                  class="form-control form-control-color p-0 border-0 ms-1"
+                  style="width: 34px; height: 32px; cursor: pointer;"
+                  [value]="settingsForm.get('invoice_theme_color')?.value || '#711C6C'"
+                  (input)="selectInvoiceTheme($any($event.target).value)"
+                  title="Pick Custom Invoice Color"
+                />
+              </div>
+              <div class="form-text small">Controls Tax Invoice header bar, logo, watermark, PayNow &amp; Total borders.</div>
+            </div>
+          </div>
+
           <!-- Save Actions -->
           <div class="d-flex justify-content-end gap-3 pt-3 border-top">
             <button type="submit" class="btn btn-orange px-4" [disabled]="saving">

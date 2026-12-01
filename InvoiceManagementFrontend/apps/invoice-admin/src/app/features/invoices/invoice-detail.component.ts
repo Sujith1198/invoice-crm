@@ -2,7 +2,7 @@ import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { InvoiceService, SettingService, ToastService } from '@invoice-mgmt/shared-services';
+import { InvoiceService, SettingService, ThemePreset, ThemeService, ToastService } from '@invoice-mgmt/shared-services';
 import { CompanySetting, Invoice } from '@invoice-mgmt/shared-models';
 import { formatCurrency, formatDate, getStatusBadgeClass } from '@invoice-mgmt/shared-utils';
 import { LoadingSpinnerComponent } from '@invoice-mgmt/shared-ui';
@@ -20,6 +20,10 @@ export class InvoiceDetailComponent implements OnInit {
   private settingService = inject(SettingService);
   private toastService = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
+  public themeService = inject(ThemeService);
+
+  themePresets: ThemePreset[] = this.themeService.presets;
+  invoiceThemeColor = this.themeService.currentInvoiceColor;
 
   loading = true;
   invoice: Invoice | null = null;
@@ -46,7 +50,42 @@ export class InvoiceDetailComponent implements OnInit {
   formatDate = formatDate;
   getBadgeClass = getStatusBadgeClass;
 
+  get cleanInvoiceNumber(): string {
+    if (!this.invoice?.invoice_number) return '';
+    return this.invoice.invoice_number.replace(/^(INV|INVOICE)[-_#\s]*/i, '').replace(/^#\s*/, '');
+  }
+
+  get formattedInvoiceDate(): string {
+    if (!this.invoice?.invoice_date) return '';
+    const d = new Date(this.invoice.invoice_date);
+    if (isNaN(d.getTime())) return this.invoice.invoice_date;
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  }
+
+  get currency(): string {
+    return this.companySetting?.default_currency || 'SGD';
+  }
+
+  formatNum(val: number | string | null | undefined): string {
+    const n = typeof val === 'string' ? parseFloat(val) : (val || 0);
+    if (isNaN(n)) return '0.00';
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  formatQty(val: number | string | null | undefined): string {
+    const n = typeof val === 'string' ? parseFloat(val) : (val || 0);
+    if (isNaN(n)) return '0';
+    return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+  }
+
   ngOnInit() {
+    this.themeService.invoiceColor$.subscribe((color) => {
+      this.invoiceThemeColor = color;
+      this.cdr.detectChanges();
+    });
     this.loadCompanySettings();
     const id = parseInt(this.route.snapshot.paramMap.get('id') || '0', 10);
     if (id) {
@@ -54,10 +93,15 @@ export class InvoiceDetailComponent implements OnInit {
     }
   }
 
+  selectInvoiceColor(hex: string) {
+    this.themeService.applyInvoiceTheme(hex, true);
+  }
+
   loadCompanySettings() {
     this.settingService.getSettings().subscribe({
       next: (res) => {
         this.companySetting = res.data;
+        this.themeService.syncFromCompanySettings(res.data);
         this.cdr.detectChanges();
       },
       error: () => {}
@@ -85,7 +129,7 @@ export class InvoiceDetailComponent implements OnInit {
 
   downloadPdf() {
     if (!this.invoice) return;
-    const url = this.invoiceService.getPdfUrl(this.invoice.id);
+    const url = this.invoiceService.getPdfUrl(this.invoice.id, this.invoiceThemeColor);
     window.open(url, '_blank');
   }
 
@@ -105,11 +149,12 @@ export class InvoiceDetailComponent implements OnInit {
     // Automatically select the first email if available
     this.emailRecipient = this.detectedEmails.length > 0 ? this.detectedEmails[0] : rawEmail;
 
-    const cleanNum = (this.invoice.invoice_number || '').replace(/^(INV|INVOICE)[-_#\s]*/i, '').replace(/^#\s*/, '');
-    const company = this.companySetting?.company_name || 'Orange Invoicing & Logistics Ltd';
+    const cleanNum = this.cleanInvoiceNumber;
+    const company = this.companySetting?.company_name || 'Chola Logistics Pte Ltd';
+    const curr = this.currency;
 
     this.emailSubject = `Tax Invoice #${cleanNum} from ${company}`;
-    this.emailMessage = `Dear ${this.invoice.customer_name},\n\nPlease find attached your tax invoice #${cleanNum} in PDF format.\n\nInvoice Date: ${formatDate(this.invoice.invoice_date)}\nDue Date: ${formatDate(this.invoice.due_date)}\nGrand Total: ₹${this.invoice.grand_total}\nPayment Terms: ${this.invoice.payment_terms || 'Standard Terms'}\n\nThank you for your business!`;
+    this.emailMessage = `Dear ${this.invoice.customer_name},\n\nPlease find attached your tax invoice #${cleanNum} in PDF format.\n\nDate: ${this.formattedInvoiceDate}\nTotal: ${curr} ${this.formatNum(this.invoice.grand_total)}\n\nPayment via PayNow UEN: 201835067C or Crossed Cheque payable to CHOLA LOGISTICS PTE LTD.\n\nThank you for your business!\n${company}`;
 
     this.isEmailModalOpen = true;
     this.cdr.detectChanges();
@@ -131,6 +176,7 @@ export class InvoiceDetailComponent implements OnInit {
       email: this.emailRecipient.trim(),
       subject: this.emailSubject.trim(),
       message: this.emailMessage.trim(),
+      theme_color: this.invoiceThemeColor,
     }).subscribe({
       next: (res: any) => {
         this.sendingEmail = false;
@@ -164,7 +210,7 @@ export class InvoiceDetailComponent implements OnInit {
       next: (res) => {
         this.submittingPayment = false;
         this.isPaymentModalOpen = false;
-        this.toastService.success(`Payment of ₹${this.paymentAmount} recorded.`);
+        this.toastService.success(`Payment of ${this.currency} ${this.formatNum(this.paymentAmount)} recorded.`);
         this.loadInvoice(this.invoice!.id);
       },
       error: (err) => {

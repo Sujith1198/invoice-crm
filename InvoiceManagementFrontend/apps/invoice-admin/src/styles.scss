@@ -1,9 +1,20 @@
-/* ORANGE INVOICE DESIGN SYSTEM */
+/* DYNAMIC THEME DESIGN SYSTEM */
 :root {
   --primary-orange: #FFAB00;
   --secondary-orange: #FF9D00;
   --accent-orange: #F77F23;
   --deep-orange: #FF6200;
+
+  --theme-light: #FFAB00;
+  --theme-primary: #FF9D00;
+  --theme-deep: #FF6200;
+  --theme-soft: #FFF8E1;
+  --theme-contrast: #242424;
+  --theme-rgb: 255, 157, 0;
+  --theme-focus-ring: rgba(255, 157, 0, 0.25);
+  --theme-shadow: rgba(255, 157, 0, 0.28);
+
+  --invoice-theme-color: #711C6C;
   
   --bg-color: #F5F5F5;
   --card-bg: #FFFFFF;
@@ -31,15 +42,15 @@ body {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
 }
 
-/* Custom Orange Buttons */
+/* Custom Theme Primary Buttons */
 .btn-orange {
-  background: linear-gradient(135deg, #FFAB00 0%, #FF9D00 100%);
-  color: #242424;
+  background: linear-gradient(135deg, var(--theme-light) 0%, var(--theme-primary) 100%);
+  color: var(--theme-contrast);
   font-weight: 700;
   border: none;
   padding: 8px 18px;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(255, 171, 0, 0.25);
+  box-shadow: 0 4px 12px var(--theme-shadow);
   transition: all 0.2s ease-in-out;
   display: inline-flex;
   align-items: center;
@@ -47,16 +58,16 @@ body {
 }
 
 .btn-orange:hover, .btn-orange:focus {
-  background: linear-gradient(135deg, #FF9D00 0%, #F77F23 100%);
-  color: #111111;
-  box-shadow: 0 6px 16px rgba(247, 127, 35, 0.35);
+  background: linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-deep) 100%);
+  color: var(--theme-contrast);
+  box-shadow: 0 6px 16px var(--theme-shadow);
   transform: translateY(-1px);
 }
 
 .btn-orange-outline {
   background: transparent;
-  color: #FF6200;
-  border: 1.5px solid #FFAB00;
+  color: var(--theme-deep);
+  border: 1.5px solid var(--theme-primary);
   font-weight: 600;
   padding: 7px 16px;
   border-radius: 8px;
@@ -64,9 +75,17 @@ body {
 }
 
 .btn-orange-outline:hover {
-  background: #FFF8E1;
-  color: #FF6200;
-  border-color: #FF9D00;
+  background: var(--theme-soft);
+  color: var(--theme-deep);
+  border-color: var(--theme-deep);
+}
+
+.text-orange {
+  color: var(--theme-deep) !important;
+}
+
+.bg-orange {
+  background-color: var(--theme-primary) !important;
 }
 
 /* Form inputs */
@@ -79,8 +98,8 @@ body {
 }
 
 .form-control:focus, .form-select:focus {
-  border-color: #FFAB00;
-  box-shadow: 0 0 0 3px rgba(255, 171, 0, 0.25);
+  border-color: var(--theme-primary);
+  box-shadow: 0 0 0 3px var(--theme-focus-ring);
 }
 
 .form-label {
@@ -91,7 +110,7 @@ body {
 }
 
 .required-star {
-  color: #FF6200;
+  color: var(--theme-deep);
   font-weight: bold;
 }
 
@@ -119,7 +138,7 @@ body {
 }
 
 .table-hover tbody tr:hover {
-  background-color: #FFFDF5;
+  background-color: var(--theme-soft);
 }
 
 /* Badges */

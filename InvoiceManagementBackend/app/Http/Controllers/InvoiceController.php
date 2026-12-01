@@ -145,9 +145,10 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function pdf(Invoice $invoice)
+    public function pdf(Request $request, Invoice $invoice)
     {
-        $pdf = $this->invoiceService->generatePdf($invoice);
+        $themeColor = $request->query('theme_color');
+        $pdf = $this->invoiceService->generatePdf($invoice, $themeColor);
 
         $filename = "Invoice-{$invoice->invoice_number}.pdf";
 
@@ -178,7 +179,7 @@ class InvoiceController extends Controller
     public function sendEmail(Request $request, Invoice $invoice): JsonResponse
     {
         try {
-            $options = $request->only(['email', 'subject', 'message']);
+            $options = $request->only(['email', 'subject', 'message', 'theme_color']);
             $result = $this->invoiceService->sendInvoiceEmail($invoice, $options);
 
             $multiNote = (count($result['all_detected_emails']) > 1) ? " (first of multiple detected emails)" : "";

@@ -1,36 +1,258 @@
 .invoice-detail-page {
   .invoice-sheet {
-    border-top: 4px solid #FFAB00 !important;
-    border-radius: 14px;
-  }
-
-  .logo-box {
-    width: 40px;
-    height: 40px;
-    background: linear-gradient(135deg, #FFAB00, #FF6200);
-    border-radius: 10px;
+    background: #ffffff;
+    border-radius: 6px;
+    padding: 40px 44px 32px 44px;
+    position: relative;
+    color: #222222;
+    min-height: 780px;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
-    color: #fff;
+    flex-direction: column;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
   }
 
+  /* Watermark in background */
+  .invoice-watermark {
+    position: absolute;
+    top: 38%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    opacity: 0.08;
+    z-index: 0;
+    user-select: none;
+
+    .wm-title {
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--invoice-theme-color, #711C6C);
+      line-height: 0.98;
+    }
+  }
+
+  /* Header Logo & Brand */
+  .header-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--invoice-theme-color, #711C6C);
+    line-height: 0.96;
+  }
+
+  .header-date {
+    font-size: 13.5px;
+    font-weight: 400;
+    color: #222222;
+    margin-bottom: 3px;
+  }
+
+  .header-invoice-num {
+    font-size: 16.5px;
+    font-weight: 700;
+    color: #111111;
+    letter-spacing: -0.2px;
+  }
+
+  /* Address Section */
+  .address-section {
+    font-size: 11.5px;
+    line-height: 1.45;
+    position: relative;
+    z-index: 1;
+
+    .address-label {
+      color: #333333;
+      font-weight: 400;
+    }
+
+    .company-name-bold {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #111111;
+      margin: 1px 0 2px 0;
+    }
+
+    .to-name-bold {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #111111;
+      margin: 1px 0 2px 0;
+    }
+
+    .address-text {
+      color: #222222;
+      margin-bottom: 1px;
+    }
+  }
+
+  /* Items Table */
+  .items-table-wrapper {
+    position: relative;
+    z-index: 1;
+  }
+
+  .items-table {
+    border-collapse: collapse;
+    width: 100%;
+
+    thead th {
+      background-color: var(--invoice-theme-color, #711C6C) !important;
+      color: #ffffff !important;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border: none;
+    }
+
+    tbody td {
+      padding: 9px 10px;
+      font-size: 11.5px;
+      border: none;
+      border-bottom: 1px solid #DCDCDC;
+      color: #222222;
+      background: transparent;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .item-name-cell {
+      text-transform: uppercase;
+      color: #222222;
+    }
+
+    .item-desc-cell {
+      color: #222222;
+    }
+  }
+
+  .items-table-bottom-bar {
+    width: 100%;
+    border-bottom: 1.5px solid var(--invoice-theme-color, #711C6C);
+  }
+
+  .bottom-settlement-row {
+    margin-top: 72px;
+    margin-bottom: 24px;
+  }
+
+  /* Cheque & PayNow */
+  .cheque-badge {
+    display: inline-block;
+    background-color: #B8DFC0;
+    color: #1B4D24;
+    padding: 1px 4px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.25;
+    margin-bottom: 3px;
+  }
+
+  .cheque-company-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #111111;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .paynow-brand-badge {
+    margin-bottom: 8px;
+    line-height: 1;
+  }
+
+  .uen-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #111111;
+  }
+
+  /* Totals Box */
+  .totals-container {
+    border-top: 1px solid var(--invoice-theme-color, #711C6C);
+    border-bottom: 1.5px solid var(--invoice-theme-color, #711C6C);
+
+    .sub-row {
+      font-size: 11.5px;
+      color: #444444;
+      border-bottom: 1px solid #eeeeee;
+    }
+
+    .total-row {
+      padding: 9px 6px;
+    }
+
+    .total-label {
+      font-weight: 500;
+      font-size: 13.5px;
+      color: #222222;
+    }
+
+    .total-value {
+      font-weight: 500;
+      font-size: 14px;
+      color: #111111;
+    }
+  }
+
+  /* System Footer Note */
+  .system-footer-note {
+    font-size: 11px;
+    font-style: italic;
+    color: #111111;
+    margin-top: auto;
+    padding-top: 64px;
+  }
+
+  /* Print Stylesheet */
   @media print {
+    @page {
+      margin: 10mm 12mm 10mm 12mm;
+      size: a4 portrait;
+    }
+
+    html, body {
+      background: #ffffff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
     body * {
       visibility: hidden;
     }
+
     #printable-area, #printable-area * {
       visibility: visible;
     }
+
     #printable-area {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 100%;
+      position: absolute !important;
+      left: 0 !important;
+      top: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-height: 268mm !important;
+      margin: 0 !important;
+      padding: 12px 16px !important;
       border: none !important;
       box-shadow: none !important;
-      padding: 0 !important;
+      background: #ffffff !important;
+    }
+
+    .items-table thead th {
+      background-color: var(--invoice-theme-color, #711C6C) !important;
+      color: #ffffff !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .cheque-badge {
+      background-color: #B8DFC0 !important;
+      color: #1B4D24 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
   }
 }

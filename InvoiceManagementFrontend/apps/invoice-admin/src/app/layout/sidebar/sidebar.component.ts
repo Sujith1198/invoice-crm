@@ -120,7 +120,7 @@ interface MenuItem {
       border-radius: 4px;
     }
     .sidebar-menu::-webkit-scrollbar-thumb:hover {
-      background: #FFAB00;
+      background: var(--theme-primary);
     }
     .sidebar-footer {
       flex-shrink: 0;
@@ -130,20 +130,20 @@ interface MenuItem {
     .logo-icon-box {
       width: 38px;
       height: 38px;
-      background: linear-gradient(135deg, #FFAB00, #FF6200);
+      background: linear-gradient(135deg, var(--theme-light), var(--theme-deep));
       border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 20px;
-      color: #fff;
+      color: var(--theme-contrast);
       flex-shrink: 0;
     }
     .brand-title {
       font-weight: 800;
       font-size: 17px;
       letter-spacing: 0.5px;
-      color: #FF6200;
+      color: var(--theme-deep);
       line-height: 1.1;
     }
     .brand-sub {
@@ -163,22 +163,22 @@ interface MenuItem {
       color: #555555;
     }
     .nav-link:hover {
-      background-color: #FFF8E1;
-      color: #FF6200;
+      background-color: var(--theme-soft);
+      color: var(--theme-deep);
     }
     .nav-link.active {
-      background: linear-gradient(90deg, #FFF8E1 0%, #FFFFFF 100%);
-      color: #FF6200 !important;
+      background: linear-gradient(90deg, var(--theme-soft) 0%, #FFFFFF 100%);
+      color: var(--theme-deep) !important;
       font-weight: 700;
-      border-left: 4px solid #FFAB00;
+      border-left: 4px solid var(--theme-primary);
       border-radius: 0 8px 8px 0;
-      box-shadow: 0 2px 6px rgba(255, 171, 0, 0.12);
+      box-shadow: 0 2px 6px var(--theme-shadow);
     }
     .avatar-circle {
       width: 34px;
       height: 34px;
-      background: #FFAB00;
-      color: #242424;
+      background: var(--theme-primary);
+      color: var(--theme-contrast);
       font-weight: 700;
       border-radius: 50%;
       display: flex;

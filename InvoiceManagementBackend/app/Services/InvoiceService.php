@@ -288,26 +288,44 @@ class InvoiceService
     }
 
     /**
+     * Sanitize hex color code safely (#RRGGBB)
+     */
+    public function sanitizeHexColor(?string $color, string $default = '#711C6C'): string
+    {
+        if (!empty($color) && preg_match('/^#[0-9A-Fa-f]{6}$/', trim($color))) {
+            return strtoupper(trim($color));
+        }
+        return $default;
+    }
+
+    /**
      * Generate PDF binary
      */
-    public function generatePdf(Invoice $invoice)
+    public function generatePdf(Invoice $invoice, ?string $themeColor = null)
     {
         $settings = CompanySetting::first() ?? new CompanySetting([
-            'company_name' => 'Orange Invoicing Solutions',
-            'company_address' => '123 Business Avenue, Tech Park, Bangalore, India',
-            'phone_number' => '+91 98765 43210',
-            'email' => 'billing@orangeinvoice.com',
-            'gstin' => '29AAAAA0000A1Z5',
-            'default_currency' => 'INR',
-            'default_currency_symbol' => '₹',
+            'company_name' => 'Chola Logistics Pte Ltd',
+            'company_address' => 'Blk-640, Rowell Road, #01-54, Singapore 200640',
+            'phone_number' => '+65 62917747 | HP: +65 90144400',
+            'email' => 'accounts@permitdeclaration.com.sg',
+            'default_currency' => 'SGD',
+            'default_currency_symbol' => '$',
+            'invoice_theme_color' => '#711C6C',
+            'invoice_footer' => 'This is a system generated invoice no authorized signature needed.',
         ]);
+
+        $resolvedThemeColor = $this->sanitizeHexColor(
+            $themeColor ?: ($settings->invoice_theme_color ?? null),
+            '#711C6C'
+        );
 
         $invoice->load(['items', 'payments', 'customer']);
 
         $pdf = Pdf::loadView('invoices.pdf', [
             'invoice' => $invoice,
             'settings' => $settings,
-            'currencySymbol' => $settings->default_currency_symbol ?: '₹',
+            'currencySymbol' => $settings->default_currency_symbol ?: '$',
+            'themeColor' => $resolvedThemeColor,
         ]);
 
         $pdf->setPaper('a4', 'portrait');
@@ -323,7 +341,7 @@ class InvoiceService
      */
     public function sendInvoiceEmail(Invoice $invoice, array $options = []): array
     {
-        $invoice->load('customer');
+        $invoice->load(['customer', 'items']);
         $liveCustomerEmail = $invoice->customer?->email;
         $rawEmail = !empty($options['email'])
             ? $options['email']
@@ -346,18 +364,33 @@ class InvoiceService
         $primaryEmail = $detectedEmails[0];
 
         $settings = CompanySetting::first() ?? new CompanySetting([
-            'company_name' => 'Orange Invoicing & Logistics Ltd',
-            'email' => 'contact@orangeinvoice.com',
-            'invoice_footer' => 'Thank you for choosing Orange Invoicing & Logistics Ltd.',
+            'company_name' => 'Chola Logistics Pte Ltd',
+            'company_address' => 'Blk-640, Rowell Road, #01-54, Singapore 200640',
+            'phone_number' => '+65 62917747 | HP: +65 90144400',
+            'email' => 'accounts@permitdeclaration.com.sg',
+            'default_currency' => 'SGD',
+            'default_currency_symbol' => '$',
+            'invoice_theme_color' => '#711C6C',
+            'invoice_footer' => 'This is a system generated invoice no authorized signature needed.',
         ]);
 
-        $companyName = $settings->company_name ?: 'Orange Invoicing & Logistics Ltd';
+        $themeColor = $this->sanitizeHexColor(
+            $options['theme_color'] ?? ($settings->invoice_theme_color ?? null),
+            '#711C6C'
+        );
+
+        $companyName = $settings->company_name ?: 'Chola Logistics Pte Ltd';
+        $companyNameUpper = strtoupper($companyName);
+        $companyAddress = $settings->company_address ?: 'Blk-640, Rowell Road, #01-54, Singapore 200640';
+        $companyPhone = $settings->phone_number ?: '+65 62917747 | HP: +65 90144400';
+        $companyEmail = $settings->email ?: 'accounts@permitdeclaration.com.sg';
+        $currency = $settings->default_currency ?: 'SGD';
 
         // Generate clean number & PDF
         $cleanNumber = preg_replace('/^(INV|INVOICE)[-_#\s]*/i', '', $invoice->invoice_number);
         $cleanNumber = ltrim($cleanNumber, '# ');
 
-        $pdf = $this->generatePdf($invoice);
+        $pdf = $this->generatePdf($invoice, $themeColor);
         $pdfBinary = $pdf->output();
         $filename = "Invoice-{$cleanNumber}.pdf";
 
@@ -370,11 +403,57 @@ class InvoiceService
             : 'Please find attached your official tax invoice in PDF format. Thank you for your business!';
 
         $formattedTotal = number_format((float) $invoice->grand_total, 2);
-        $formattedBalance = number_format((float) $invoice->balance_due, 2);
-        $formattedDate = date('d M, Y', strtotime($invoice->invoice_date));
-        $formattedDueDate = date('d M, Y', strtotime($invoice->due_date));
-        $terms = $invoice->payment_terms ?: 'Standard Trade Terms';
-        $footerText = $settings->invoice_footer ?: 'Thank you for choosing Orange Invoicing & Logistics Ltd.';
+        $formattedSubtotal = number_format((float) $invoice->subtotal, 2);
+        $formattedGst = number_format((float) $invoice->total_gst, 2);
+        $formattedDiscount = number_format((float) $invoice->discount, 2);
+        $formattedAdditional = number_format((float) $invoice->additional_charges, 2);
+        $formattedDate = date('d/m/Y', strtotime($invoice->invoice_date));
+        $footerText = $settings->invoice_footer ?: 'This is a system generated invoice no authorized signature needed.';
+
+        $recipientCompany = !empty($invoice->company_name) ? htmlspecialchars($invoice->company_name) : htmlspecialchars($invoice->customer_name);
+        $customerNameSafe = htmlspecialchars($invoice->customer_name);
+        $customerAddressHtml = !empty($invoice->customer_address)
+            ? '<div style="color: #222222;"><span style="color: #333333;">Address:</span> ' . nl2br(htmlspecialchars($invoice->customer_address)) . '</div>'
+            : '';
+        $customerPhoneHtml = !empty($invoice->customer_phone)
+            ? '<div style="color: #222222;"><span style="color: #333333;">Phone:</span> ' . htmlspecialchars($invoice->customer_phone) . '</div>'
+            : '';
+
+        // Build item rows HTML
+        $itemsHtml = '';
+        foreach ($invoice->items as $idx => $item) {
+            $num = $idx + 1;
+            $name = htmlspecialchars($item->item_name);
+            $desc = htmlspecialchars($item->description ?: '-');
+            $unitCost = number_format((float) $item->price, 2);
+            $qty = rtrim(rtrim(number_format((float) $item->quantity, 2), '0'), '.');
+            $lineTot = number_format((float) $item->line_total, 2);
+
+            $itemsHtml .= <<<ROW
+            <tr>
+                <td style="padding: 9px 8px; border-bottom: 1px solid #DCDCDC; text-align: center; color: #222222; font-size: 11px;">{$num}</td>
+                <td style="padding: 9px 8px; border-bottom: 1px solid #DCDCDC; text-transform: uppercase; color: #222222; font-size: 11px;">{$name}</td>
+                <td style="padding: 9px 8px; border-bottom: 1px solid #DCDCDC; color: #222222; font-size: 11px;">{$desc}</td>
+                <td style="padding: 9px 8px; border-bottom: 1px solid #DCDCDC; color: #222222; font-size: 11px;">{$unitCost}</td>
+                <td style="padding: 9px 8px; border-bottom: 1px solid #DCDCDC; color: #222222; font-size: 11px;">{$qty}</td>
+                <td style="padding: 9px 8px; border-bottom: 1px solid #DCDCDC; text-align: right; color: #222222; font-size: 11px;">{$lineTot}</td>
+            </tr>
+ROW;
+        }
+
+        $subTotalRowsHtml = '';
+        if ((float) $invoice->total_gst > 0 || (float) $invoice->discount > 0 || (float) $invoice->additional_charges > 0) {
+            $subTotalRowsHtml .= "<tr><td style=\"padding: 4px 6px; font-size: 11px; color: #444444; border-bottom: 1px solid #eeeeee;\">Subtotal</td><td style=\"padding: 4px 6px; font-size: 11px; color: #444444; text-align: right; border-bottom: 1px solid #eeeeee;\">{$formattedSubtotal}</td></tr>";
+            if ((float) $invoice->total_gst > 0) {
+                $subTotalRowsHtml .= "<tr><td style=\"padding: 4px 6px; font-size: 11px; color: #444444; border-bottom: 1px solid #eeeeee;\">GST</td><td style=\"padding: 4px 6px; font-size: 11px; color: #444444; text-align: right; border-bottom: 1px solid #eeeeee;\">{$formattedGst}</td></tr>";
+            }
+            if ((float) $invoice->discount > 0) {
+                $subTotalRowsHtml .= "<tr><td style=\"padding: 4px 6px; font-size: 11px; color: #444444; border-bottom: 1px solid #eeeeee;\">Discount</td><td style=\"padding: 4px 6px; font-size: 11px; color: #444444; text-align: right; border-bottom: 1px solid #eeeeee;\">-{$formattedDiscount}</td></tr>";
+            }
+            if ((float) $invoice->additional_charges > 0) {
+                $subTotalRowsHtml .= "<tr><td style=\"padding: 4px 6px; font-size: 11px; color: #444444; border-bottom: 1px solid #eeeeee;\">Additional Charges</td><td style=\"padding: 4px 6px; font-size: 11px; color: #444444; text-align: right; border-bottom: 1px solid #eeeeee;\">{$formattedAdditional}</td></tr>";
+            }
+        }
 
         $htmlBody = <<<HTML
 <!DOCTYPE html>
@@ -382,80 +461,120 @@ class InvoiceService
 <head>
     <meta charset="utf-8">
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }
-        .email-container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
-        .header { background: #FF6200; background: linear-gradient(135deg, #FFAB00 0%, #FF6200 100%); padding: 24px 28px; }
-        .header h1 { margin: 0; color: #ffffff; font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
-        .header p { margin: 4px 0 0 0; color: #fff8e1; font-size: 12.5px; }
-        .content { padding: 28px; }
-        .greeting { font-size: 15px; font-weight: 600; color: #0f172a; margin-bottom: 12px; }
-        .message { font-size: 13.5px; color: #475569; line-height: 1.6; margin-bottom: 20px; }
-        .attachment-pill { display: inline-block; background: #f1f5f9; border: 1px solid #e2e8f0; padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 20px; }
-        .invoice-box { background: #fffaf0; border: 1px solid #fed7aa; border-radius: 10px; padding: 18px 20px; margin-bottom: 20px; }
-        .detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .detail-table td { padding: 4px 0; }
-        .detail-label { color: #64748b; }
-        .detail-val { text-align: right; font-weight: 600; color: #0f172a; }
-        .divider { border-top: 1px solid #fed7aa; padding-top: 8px; margin-top: 6px; }
-        .total-val { font-size: 15px; font-weight: 700; color: #FF6200; }
-        .balance-val { font-size: 14px; font-weight: 700; color: #dc2626; }
-        .footer { background: #f8fafc; border-top: 1px solid #f1f5f9; padding: 16px 28px; text-align: center; font-size: 12px; color: #64748b; line-height: 1.5; }
+        body { font-family: Helvetica, Arial, sans-serif; background-color: #f4f5f7; margin: 0; padding: 24px; color: #222222; }
+        .email-container { max-width: 660px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden; }
+        .content { padding: 34px 38px 28px 38px; }
+        .message-banner { background-color: #faf7fb; border-left: 3px solid {$themeColor}; padding: 10px 14px; font-size: 12.5px; color: #333333; line-height: 1.5; margin-bottom: 24px; }
+        .footer { background: #ffffff; padding: 18px 32px 26px 32px; text-align: center; font-size: 11px; font-style: italic; color: #111111; }
     </style>
 </head>
 <body>
     <div class="email-container">
-        <div class="header">
-            <h1>{$companyName}</h1>
-            <p>Invoicing & Customer Management System</p>
-        </div>
         <div class="content">
-            <div class="greeting">Dear {$invoice->customer_name},</div>
-            <div class="message">{$customNote}</div>
-
-            <div class="attachment-pill">
-                📎 Attached PDF: <strong>{$filename}</strong>
+            <div class="message-banner">
+                <strong>Dear {$customerNameSafe},</strong><br>
+                {$customNote}
             </div>
 
-            <div class="invoice-box">
-                <table class="detail-table">
-                    <tr>
-                        <td class="detail-label">Invoice Number:</td>
-                        <td class="detail-val" style="color: #FF6200; font-weight: 700;">#{$cleanNumber}</td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label">Invoice Date:</td>
-                        <td class="detail-val">{$formattedDate}</td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label">Due Date:</td>
-                        <td class="detail-val">{$formattedDueDate}</td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label">Payment Terms:</td>
-                        <td class="detail-val">{$terms}</td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label">Status:</td>
-                        <td class="detail-val">{$invoice->status}</td>
-                    </tr>
-                    <tr class="divider">
-                        <td class="detail-label" style="font-weight: 600; color: #1e293b;">Grand Total:</td>
-                        <td class="detail-val total-val">₹{$formattedTotal}</td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label" style="font-weight: 600; color: #dc2626;">Balance Due:</td>
-                        <td class="detail-val balance-val">₹{$formattedBalance}</td>
-                    </tr>
-                </table>
-            </div>
+            <!-- Header Section with Permit Declaration logo -->
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px;">
+                <tr>
+                    <td style="vertical-align: top; width: 56%;">
+                        <table style="border-collapse: collapse;">
+                            <tr>
+                                <td style="background-color: {$themeColor}; width: 42px; height: 36px; text-align: center; line-height: 36px; color: #ffffff; font-size: 24px; font-weight: bold; vertical-align: middle;">
+                                    &#10003;
+                                </td>
+                                <td style="padding-left: 7px; vertical-align: middle;">
+                                    <div style="font-size: 20px; font-weight: 700; color: {$themeColor}; line-height: 0.98;">Permit</div>
+                                    <div style="font-size: 20px; font-weight: 700; color: {$themeColor}; line-height: 0.98;">Declaration</div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                    <td style="vertical-align: top; text-align: right; width: 44%;">
+                        <div style="font-size: 13.5px; color: #222222; margin-bottom: 3px;">Date : {$formattedDate}</div>
+                        <div style="font-size: 16.5px; font-weight: 700; color: #111111;">Invoice #{$cleanNumber}</div>
+                    </td>
+                </tr>
+            </table>
 
-            <p style="font-size: 12.5px; color: #64748b; margin: 18px 0 0 0;">
-                If you have questions regarding this invoice or require payment assistance, please reply to this email.
-            </p>
+            <!-- Address Section -->
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 22px; font-size: 11px; line-height: 1.45;">
+                <tr>
+                    <td style="width: 57%; vertical-align: top; padding-right: 16px;">
+                        <div style="color: #333333;">From:</div>
+                        <div style="font-weight: 600; color: #111111; font-size: 13px; margin: 1px 0 2px 0;">{$companyName}</div>
+                        <div style="color: #222222;">{$companyAddress}</div>
+                        <div style="color: #222222;">Tel: {$companyPhone}</div>
+                        <div style="color: #222222;">Email: {$companyEmail}</div>
+                        <div style="color: #222222;">www.permitdeclaration.com.sg</div>
+                        <div style="color: #222222;">Contact: +65 8977 6622</div>
+                    </td>
+                    <td style="width: 43%; vertical-align: top;">
+                        <div style="color: #222222;"><span style="color: #333333;">To:</span> {$recipientCompany}</div>
+                        <div style="font-weight: 600; color: #111111; font-size: 13px; margin: 1px 0 2px 0;">Name: {$customerNameSafe}</div>
+                        {$customerAddressHtml}
+                        {$customerPhoneHtml}
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Line Items Table -->
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 0;">
+                <thead>
+                    <tr style="background-color: {$themeColor};">
+                        <th style="padding: 8px 8px; color: #ffffff; font-size: 11px; font-weight: 700; text-align: center; width: 6%;">#</th>
+                        <th style="padding: 8px 8px; color: #ffffff; font-size: 11px; font-weight: 700; text-align: left; width: 24%;">product name</th>
+                        <th style="padding: 8px 8px; color: #ffffff; font-size: 11px; font-weight: 700; text-align: left; width: 31%;">Description</th>
+                        <th style="padding: 8px 8px; color: #ffffff; font-size: 11px; font-weight: 700; text-align: left; width: 17%;">Unit Cost {$currency}</th>
+                        <th style="padding: 8px 8px; color: #ffffff; font-size: 11px; font-weight: 700; text-align: left; width: 8%;">Qty</th>
+                        <th style="padding: 8px 8px; color: #ffffff; font-size: 11px; font-weight: 700; text-align: right; width: 14%;">Total {$currency}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {$itemsHtml}
+                </tbody>
+            </table>
+            <div style="width: 100%; border-bottom: 1.5px solid {$themeColor}; margin-bottom: 42px;"></div>
+
+            <!-- Cheque & PayNow & Total -->
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
+                <tr>
+                    <td style="vertical-align: top; width: 57%;">
+                        <div style="display: inline-block; background-color: #B8DFC0; color: #1B4D24; padding: 1px 4px; font-size: 10.5px; font-weight: 500; margin-bottom: 3px;">
+                            All Cheques should be crossed and made payable to
+                        </div>
+                        <div style="font-size: 13px; font-weight: 600; color: #111111; text-transform: uppercase; margin-bottom: 8px;">
+                            {$companyNameUpper}
+                        </div>
+                        <div style="font-size: 20px; font-weight: 800; color: {$themeColor}; letter-spacing: 0.4px; margin-bottom: 6px;">
+                            PAYN<span style="display: inline-block; border: 2.5px solid {$themeColor}; border-radius: 50%; width: 17px; height: 17px; line-height: 17px; text-align: center; font-size: 12px; vertical-align: middle; margin: 0 1px;">&#10003;</span>W
+                        </div>
+                        <div style="font-size: 12.5px; font-weight: 600; color: #111111;">
+                            UEN: 201835067C
+                        </div>
+                    </td>
+                    <td style="vertical-align: top; width: 43%;">
+                        <table style="width: 100%; border-collapse: collapse; border-top: 1px solid {$themeColor}; border-bottom: 1.5px solid {$themeColor};">
+                            {$subTotalRowsHtml}
+                            <tr>
+                                <td style="padding: 9px 6px; font-weight: 500; color: #222222; font-size: 13px;">Total</td>
+                                <td style="padding: 9px 6px; text-align: right; font-weight: 500; color: #111111; font-size: 13.5px;">{$formattedTotal}</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Attachment notice -->
+            <div style="background-color: #f8f9fa; border: 1px solid {$themeColor}; padding: 8px 12px; border-radius: 4px; font-size: 11px; color: {$themeColor};">
+                Attached PDF: <strong>{$filename}</strong>
+            </div>
         </div>
+
         <div class="footer">
-            {$footerText}<br>
-            &copy; {$companyName}. All rights reserved.
+            {$footerText}
         </div>
     </div>
 </body>

@@ -154,6 +154,8 @@ export interface CompanySetting {
   invoice_prefix: string;
   default_currency: string;
   default_currency_symbol: string;
+  theme_color?: string;
+  invoice_theme_color?: string;
   default_payment_terms?: string;
   invoice_footer?: string;
   terms_and_conditions?: string;

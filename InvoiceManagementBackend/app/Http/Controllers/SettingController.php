@@ -47,10 +47,15 @@ class SettingController extends Controller
             'invoice_prefix' => 'nullable|string|max:20',
             'default_currency' => 'required|string|max:10',
             'default_currency_symbol' => 'required|string|max:10',
+            'theme_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'invoice_theme_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'default_payment_terms' => 'nullable|string',
             'invoice_footer' => 'nullable|string',
             'terms_and_conditions' => 'nullable|string',
         ]);
+
+        // Ensure invoice_prefix never persists as null if left blank
+        $data['invoice_prefix'] = $data['invoice_prefix'] ?? '';
 
         $settings = CompanySetting::first();
         if (!$settings) {

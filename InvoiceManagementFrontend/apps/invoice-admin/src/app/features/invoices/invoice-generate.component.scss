@@ -71,4 +71,212 @@
     border-collapse: separate;
     border-spacing: 0;
   }
+
+  .preview-invoice-sheet {
+    padding: 36px 40px 28px 40px;
+    color: #222222;
+    min-height: 700px;
+    display: flex;
+    flex-direction: column;
+
+    .invoice-watermark {
+      position: absolute;
+      top: 38%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      opacity: 0.08;
+      z-index: 0;
+
+      .wm-title {
+        font-size: 36px;
+        font-weight: 700;
+        color: var(--invoice-theme-color, #711C6C);
+        line-height: 0.98;
+      }
+    }
+
+    .header-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--invoice-theme-color, #711C6C);
+      line-height: 0.96;
+    }
+
+    .header-date {
+      font-size: 13.5px;
+      color: #222222;
+      margin-bottom: 3px;
+    }
+
+    .header-invoice-num {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: #111111;
+    }
+
+    .address-section {
+      font-size: 11.5px;
+      line-height: 1.45;
+
+      .address-label {
+        color: #333333;
+      }
+
+      .company-name-bold, .to-name-bold {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #111111;
+        margin: 1px 0 2px 0;
+      }
+
+      .address-text {
+        color: #222222;
+        margin-bottom: 1px;
+      }
+    }
+
+    .items-table {
+      border-collapse: collapse;
+      width: 100%;
+
+      thead th {
+        background-color: var(--invoice-theme-color, #711C6C) !important;
+        color: #ffffff !important;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 8px 10px;
+        border: none;
+      }
+
+      tbody td {
+        padding: 9px 10px;
+        font-size: 11.5px;
+        border: none;
+        border-bottom: 1px solid #DCDCDC;
+        color: #222222;
+        background: transparent;
+      }
+
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+    }
+
+    .items-table-bottom-bar {
+      width: 100%;
+      border-bottom: 1.5px solid var(--invoice-theme-color, #711C6C);
+    }
+
+    .bottom-settlement-row {
+      margin-top: 64px;
+      margin-bottom: 24px;
+    }
+
+    .cheque-badge {
+      display: inline-block;
+      background-color: #B8DFC0;
+      color: #1B4D24;
+      padding: 1px 4px;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.25;
+      margin-bottom: 3px;
+    }
+
+    .cheque-company-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #111111;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .paynow-brand-badge {
+      margin-bottom: 8px;
+      line-height: 1;
+    }
+
+    .uen-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: #111111;
+    }
+
+    .totals-container {
+      border-top: 1px solid var(--invoice-theme-color, #711C6C);
+      border-bottom: 1.5px solid var(--invoice-theme-color, #711C6C);
+
+      .sub-row {
+        font-size: 11.5px;
+        color: #444444;
+        border-bottom: 1px solid #eeeeee;
+      }
+
+      .total-row {
+        padding: 9px 6px;
+      }
+
+      .total-label {
+        font-weight: 500;
+        font-size: 13.5px;
+        color: #222222;
+      }
+
+      .total-value {
+        font-weight: 500;
+        font-size: 14px;
+        color: #111111;
+      }
+    }
+
+    .system-footer-note {
+      font-size: 11px;
+      font-style: italic;
+      color: #111111;
+      margin-top: auto;
+      padding-top: 56px;
+    }
+  }
+
+  @media print {
+    @page {
+      margin: 10mm 12mm 10mm 12mm;
+      size: a4 portrait;
+    }
+
+    body * {
+      visibility: hidden;
+    }
+
+    #generate-printable-area, #generate-printable-area * {
+      visibility: visible;
+    }
+
+    #generate-printable-area {
+      position: fixed !important;
+      left: 0 !important;
+      top: 0 !important;
+      width: 100% !important;
+      min-height: 268mm !important;
+      border: none !important;
+      padding: 12px 16px !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .items-table thead th {
+      background-color: var(--invoice-theme-color, #711C6C) !important;
+      color: #ffffff !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .cheque-badge {
+      background-color: #B8DFC0 !important;
+      color: #1B4D24 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+  }
 }

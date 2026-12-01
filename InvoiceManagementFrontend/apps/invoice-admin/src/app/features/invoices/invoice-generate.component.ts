@@ -2,7 +2,7 @@ import { Component, OnInit, inject, ChangeDetectorRef, HostListener } from '@ang
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { CustomerService, InvoiceService, ItemService, SettingService, ToastService } from '@invoice-mgmt/shared-services';
+import { CustomerService, InvoiceService, ItemService, SettingService, ThemePreset, ThemeService, ToastService } from '@invoice-mgmt/shared-services';
 import { CompanySetting, Customer, Item } from '@invoice-mgmt/shared-models';
 import { formatCurrency } from '@invoice-mgmt/shared-utils';
 import { LoadingSpinnerComponent } from '@invoice-mgmt/shared-ui';
@@ -24,6 +24,10 @@ export class InvoiceGenerateComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
+  public themeService = inject(ThemeService);
+
+  themePresets: ThemePreset[] = this.themeService.presets;
+  invoiceThemeColor = this.themeService.currentInvoiceColor;
 
   isEditMode = false;
   invoiceId: number | null = null;
@@ -51,6 +55,38 @@ export class InvoiceGenerateComponent implements OnInit {
   calculatedBalanceDue = 0;
 
   formatCurrency = formatCurrency;
+
+  get cleanPreviewInvoiceNumber(): string {
+    const raw = this.invoiceForm.get('invoice_number')?.value || '';
+    return raw.replace(/^(INV|INVOICE)[-_#\s]*/i, '').replace(/^#\s*/, '');
+  }
+
+  get formattedPreviewDate(): string {
+    const raw = this.invoiceForm.get('invoice_date')?.value || '';
+    if (!raw) return '';
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return raw;
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  }
+
+  get currency(): string {
+    return this.companySetting?.default_currency || 'SGD';
+  }
+
+  formatNum(val: number | string | null | undefined): string {
+    const n = typeof val === 'string' ? parseFloat(val) : (val || 0);
+    if (isNaN(n)) return '0.00';
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  formatQty(val: number | string | null | undefined): string {
+    const n = typeof val === 'string' ? parseFloat(val) : (val || 0);
+    if (isNaN(n)) return '0';
+    return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+  }
 
   invoiceForm: FormGroup = this.fb.group({
     invoice_number: ['', Validators.required],
@@ -88,6 +124,10 @@ export class InvoiceGenerateComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.themeService.invoiceColor$.subscribe((color) => {
+      this.invoiceThemeColor = color;
+      this.cdr.detectChanges();
+    });
     this.loadCompanySettings();
 
     const idParam = this.route.snapshot.paramMap.get('id');
@@ -355,6 +395,10 @@ export class InvoiceGenerateComponent implements OnInit {
   openPreviewModal() {
     this.recalculateTotals();
     this.isPreviewModalOpen = true;
+  }
+
+  selectPreviewColor(hex: string) {
+    this.themeService.applyInvoiceTheme(hex, true);
   }
 
   printPreview() {

@@ -15,9 +15,9 @@
     </div>
   </div>
 
-  <!-- Right: Search, Notifications, Profile -->
+  <!-- Right: Search, Theme Switcher, Notifications, Profile -->
   <div class="d-flex align-items-center gap-3 position-relative">
-    <div class="position-relative d-none d-md-block" style="width: 240px;">
+    <div class="position-relative d-none d-md-block" style="width: 220px;">
       <input
         type="text"
         class="form-control form-control-sm ps-4 pe-2 bg-light border-0"
@@ -26,6 +26,88 @@
         (keyup.enter)="onSearch($event)"
       />
       <span class="position-absolute top-50 start-0 translate-middle-y ps-2 text-muted small">🔍</span>
+    </div>
+
+    <!-- Theme Color Switcher -->
+    <div class="position-relative">
+      <button
+        type="button"
+        class="btn btn-sm theme-btn d-flex align-items-center gap-2 rounded-pill px-2 px-sm-3 py-1"
+        [class.active]="isThemeMenuOpen"
+        (click)="toggleThemeMenu()"
+        title="Choose Color Theme"
+      >
+        <span class="theme-dot-indicator" [style.background]="activePickerColor"></span>
+        <span class="small fw-semibold d-none d-sm-inline">Theme</span>
+      </button>
+
+      <div
+        *ngIf="isThemeMenuOpen"
+        class="theme-dropdown"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom">
+          <span class="fw-bold text-dark small">Choose Color Theme</span>
+          <button type="button" class="btn btn-sm btn-light py-0 px-2" (click)="isThemeMenuOpen = false">✕</button>
+        </div>
+
+        <!-- Scope Selector -->
+        <div class="btn-group w-100 mb-3" role="group">
+          <button
+            type="button"
+            class="btn btn-xs py-1 px-2"
+            [class.btn-dark]="themeScope === 'both'"
+            [class.btn-outline-secondary]="themeScope !== 'both'"
+            (click)="themeScope = 'both'"
+          >App &amp; Invoice</button>
+          <button
+            type="button"
+            class="btn btn-xs py-1 px-2"
+            [class.btn-dark]="themeScope === 'invoice'"
+            [class.btn-outline-secondary]="themeScope !== 'invoice'"
+            (click)="themeScope = 'invoice'"
+          >Invoice Only</button>
+          <button
+            type="button"
+            class="btn btn-xs py-1 px-2"
+            [class.btn-dark]="themeScope === 'app'"
+            [class.btn-outline-secondary]="themeScope !== 'app'"
+            (click)="themeScope = 'app'"
+          >App Only</button>
+        </div>
+
+        <!-- Color Swatches -->
+        <div class="theme-swatch-grid mb-3">
+          <button
+            *ngFor="let p of themePresets"
+            type="button"
+            class="theme-swatch-item"
+            [class.selected]="activePickerColor.toUpperCase() === p.primary.toUpperCase()"
+            [title]="p.name + ' (' + p.primary + ')'"
+            (click)="selectThemeColor(p.primary)"
+          >
+            <span class="swatch-circle" [style.background]="p.primary">
+              <span *ngIf="activePickerColor.toUpperCase() === p.primary.toUpperCase()" class="swatch-check">✓</span>
+            </span>
+            <span class="swatch-label">{{ p.name }}</span>
+          </button>
+        </div>
+
+        <!-- Custom Color Input -->
+        <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+          <span class="small text-muted fw-semibold">Custom Color</span>
+          <label class="d-flex align-items-center gap-2 mb-0 cursor-pointer">
+            <input
+              type="color"
+              class="form-control form-control-color form-control-sm p-0 border-0"
+              style="width: 30px; height: 26px; cursor: pointer;"
+              [value]="activePickerColor"
+              (input)="onCustomColorPicked($event)"
+            />
+            <span class="small font-monospace text-dark">{{ activePickerColor }}</span>
+          </label>
+        </div>
+      </div>
     </div>
 
     <!-- Notification Bell Area -->

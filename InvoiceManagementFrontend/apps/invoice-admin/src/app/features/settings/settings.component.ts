@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { SettingService, ToastService } from '@invoice-mgmt/shared-services';
+import { SettingService, ThemePreset, ThemeService, ToastService } from '@invoice-mgmt/shared-services';
 import { LoadingSpinnerComponent } from '@invoice-mgmt/shared-ui';
 
 @Component({
@@ -16,6 +16,9 @@ export class SettingsComponent implements OnInit {
   private settingService = inject(SettingService);
   private toastService = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
+  public themeService = inject(ThemeService);
+
+  themePresets: ThemePreset[] = this.themeService.presets;
 
   loading = true;
   saving = false;
@@ -28,9 +31,11 @@ export class SettingsComponent implements OnInit {
     phone_number: [''],
     email: ['', [Validators.email]],
     gstin: ['', Validators.required],
-    invoice_prefix: ['INV-', Validators.required],
+    invoice_prefix: ['INV-'],
     default_currency: ['INR', Validators.required],
     default_currency_symbol: ['₹', Validators.required],
+    theme_color: ['#FF9D00'],
+    invoice_theme_color: ['#711C6C'],
     default_payment_terms: [''],
     invoice_footer: [''],
     terms_and_conditions: [''],
@@ -50,7 +55,12 @@ export class SettingsComponent implements OnInit {
       next: (res) => {
         try {
           if (res?.data) {
-            this.settingsForm.patchValue(res.data);
+            this.settingsForm.patchValue({
+              ...res.data,
+              invoice_prefix: res.data.invoice_prefix ?? '',
+              theme_color: res.data.theme_color || this.themeService.currentAppColor,
+              invoice_theme_color: res.data.invoice_theme_color || this.themeService.currentInvoiceColor,
+            });
           }
         } finally {
           this.loading = false;
@@ -63,6 +73,18 @@ export class SettingsComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  selectAppTheme(hex: string) {
+    const upper = hex.toUpperCase();
+    this.settingsForm.patchValue({ theme_color: upper });
+    this.themeService.applyAppTheme(upper, true);
+  }
+
+  selectInvoiceTheme(hex: string) {
+    const upper = hex.toUpperCase();
+    this.settingsForm.patchValue({ invoice_theme_color: upper });
+    this.themeService.applyInvoiceTheme(upper, true);
   }
 
   onCurrencyChange() {
@@ -89,9 +111,15 @@ export class SettingsComponent implements OnInit {
 
     this.saving = true;
     this.settingService.updateSettings(this.settingsForm.value).subscribe({
-      next: () => {
+      next: (res) => {
         this.saving = false;
-        this.toastService.success('Company settings saved successfully!');
+        if (res?.data?.theme_color) {
+          this.themeService.applyAppTheme(res.data.theme_color, true);
+        }
+        if (res?.data?.invoice_theme_color) {
+          this.themeService.applyInvoiceTheme(res.data.invoice_theme_color, true);
+        }
+        this.toastService.success('Company settings & color themes saved successfully!');
       },
       error: (err) => {
         this.saving = false;

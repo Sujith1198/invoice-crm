@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, NavigationEnd, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { filter } from 'rxjs';
-import { AuthService, NotificationService, ToastService } from '@invoice-mgmt/shared-services';
+import { AuthService, NotificationService, ThemePreset, ThemeService, ToastService } from '@invoice-mgmt/shared-services';
 import { PendingNotification, NotificationResponse } from '@invoice-mgmt/shared-models';
 
 const STORAGE_KEY_DISMISSED = 'orange_dismissed_notifications';
@@ -22,8 +22,14 @@ export class TopbarComponent implements OnInit {
   private authService = inject(AuthService);
   private notificationService = inject(NotificationService);
   private toastService = inject(ToastService);
+  public themeService = inject(ThemeService);
 
   pageTitle = 'Dashboard';
+
+  // Theme Switcher State
+  isThemeMenuOpen = false;
+  themeScope: 'both' | 'invoice' | 'app' = 'both';
+  themePresets: ThemePreset[] = this.themeService.presets;
 
   // Notification State
   isNotificationOpen = false;
@@ -62,6 +68,39 @@ export class TopbarComponent implements OnInit {
     const target = event.target as HTMLElement;
     if (this.isNotificationOpen && !target.closest('.bell-btn') && !target.closest('.notification-dropdown')) {
       this.isNotificationOpen = false;
+    }
+    if (this.isThemeMenuOpen && !target.closest('.theme-btn') && !target.closest('.theme-dropdown')) {
+      this.isThemeMenuOpen = false;
+    }
+  }
+
+  toggleThemeMenu() {
+    this.isThemeMenuOpen = !this.isThemeMenuOpen;
+    if (this.isThemeMenuOpen) {
+      this.isNotificationOpen = false;
+    }
+  }
+
+  get activePickerColor(): string {
+    return this.themeScope === 'invoice'
+      ? this.themeService.currentInvoiceColor
+      : this.themeService.currentAppColor;
+  }
+
+  selectThemeColor(hex: string) {
+    if (this.themeScope === 'both') {
+      this.themeService.applyUnifiedTheme(hex);
+    } else if (this.themeScope === 'invoice') {
+      this.themeService.applyInvoiceTheme(hex);
+    } else {
+      this.themeService.applyAppTheme(hex);
+    }
+  }
+
+  onCustomColorPicked(event: Event) {
+    const val = (event.target as HTMLInputElement).value;
+    if (val) {
+      this.selectThemeColor(val);
     }
   }
 
