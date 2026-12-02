@@ -2,7 +2,7 @@ import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { InvoiceService, SettingService, ThemePreset, ThemeService, ToastService } from '@invoice-mgmt/shared-services';
+import { AuthService, InvoiceService, SettingService, ThemePreset, ThemeService, ToastService } from '@invoice-mgmt/shared-services';
 import { CompanySetting, Invoice } from '@invoice-mgmt/shared-models';
 import { formatCurrency, formatDate, getStatusBadgeClass } from '@invoice-mgmt/shared-utils';
 import { LoadingSpinnerComponent } from '@invoice-mgmt/shared-ui';
@@ -16,6 +16,7 @@ import { LoadingSpinnerComponent } from '@invoice-mgmt/shared-ui';
 })
 export class InvoiceDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private authService = inject(AuthService);
   private invoiceService = inject(InvoiceService);
   private settingService = inject(SettingService);
   private toastService = inject(ToastService);
@@ -95,6 +96,14 @@ export class InvoiceDetailComponent implements OnInit {
 
   selectInvoiceColor(hex: string) {
     this.themeService.applyInvoiceTheme(hex, true);
+    if (this.companySetting && this.authService.hasPermission('settings')) {
+      this.settingService.updateSettings({
+        ...this.companySetting,
+        invoice_prefix: this.companySetting.invoice_prefix ?? '',
+        theme_color: this.themeService.currentAppColor,
+        invoice_theme_color: this.themeService.currentInvoiceColor,
+      }).subscribe({ error: () => {} });
+    }
   }
 
   loadCompanySettings() {

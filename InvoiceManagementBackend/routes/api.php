@@ -21,6 +21,7 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
 Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+Route::post('/session/tab-closing', [AuthController::class, 'tabClosing']);
 
 // PDF invoice stream is accessible directly or authenticated
 Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'pdf']);
@@ -32,9 +33,10 @@ Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'pdf']);
 */
 Route::group(['middleware' => []], function () {
 
-    // Auth verification
+    // Auth verification & active session heartbeat
     Route::get('/user', [AuthController::class, 'user'])->middleware('auth:sanctum');
     Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+    Route::post('/session/heartbeat', [AuthController::class, 'heartbeat'])->middleware('auth:sanctum');
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index']);
@@ -87,6 +89,7 @@ Route::group(['middleware' => []], function () {
     });
 
     // Users & Roles
+    Route::post('/users/{user}/logout', [UserController::class, 'forceLogout']);
     Route::apiResource('users', UserController::class);
 
     // Settings

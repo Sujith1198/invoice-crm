@@ -9,13 +9,14 @@
   }
 
   .btn-orange {
-    background-color: #FFAB00;
-    color: #242424;
+    background-color: var(--theme-primary, #FFAB00);
+    color: var(--theme-contrast, #242424);
     font-weight: 600;
     border: none;
 
     &:hover {
-      background-color: #FF9D00;
+      background-color: var(--theme-deep, #FF9D00);
+      color: var(--theme-contrast, #FFFFFF);
     }
   }
 }

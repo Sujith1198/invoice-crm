@@ -9,29 +9,29 @@
   }
 
   .drop-zone {
-    border: 2px dashed #fed7aa;
-    background-color: #fffdf9;
+    border: 2px dashed var(--theme-light, #fed7aa);
+    background-color: var(--theme-soft, #fffdf9);
     min-height: 280px;
     transition: all 0.25s ease;
 
     &:hover,
     &.drag-over {
-      border-color: #ff9d00;
-      background-color: #fffaf0;
+      border-color: var(--theme-primary, #ff9d00);
+      background-color: var(--theme-soft, #fffaf0);
       transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(255, 157, 0, 0.12);
+      box-shadow: 0 8px 24px var(--theme-shadow, rgba(255, 157, 0, 0.12));
     }
 
     .upload-icon-circle {
       width: 72px;
       height: 72px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #fff7ed, #ffedd5);
-      color: #ea580c;
+      background: var(--theme-soft, #fff7ed);
+      color: var(--theme-deep, #ea580c);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.15);
+      box-shadow: 0 4px 12px var(--theme-shadow, rgba(234, 88, 12, 0.15));
     }
   }
 
@@ -40,16 +40,16 @@
   }
 
   .btn-orange {
-    background: linear-gradient(135deg, #FFAB00 0%, #FF6200 100%);
+    background: linear-gradient(135deg, var(--theme-light, #FFAB00) 0%, var(--theme-deep, #FF6200) 100%);
     border: none;
-    color: #ffffff !important;
+    color: var(--theme-contrast, #ffffff) !important;
     font-weight: 600;
     transition: all 0.2s ease;
 
     &:hover:not(:disabled) {
-      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
-      color: #ffffff !important;
-      box-shadow: 0 4px 14px rgba(255, 98, 0, 0.3);
+      background: linear-gradient(135deg, var(--theme-primary, #f59e0b) 0%, var(--theme-deep, #ea580c) 100%);
+      color: var(--theme-contrast, #ffffff) !important;
+      box-shadow: 0 4px 14px var(--theme-shadow, rgba(255, 98, 0, 0.3));
       transform: translateY(-1px);
     }
 

@@ -1,6 +1,7 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { SettingService, ThemePreset, ThemeService, ToastService } from '@invoice-mgmt/shared-services';
 import { LoadingSpinnerComponent } from '@invoice-mgmt/shared-ui';
 
@@ -11,12 +12,14 @@ import { LoadingSpinnerComponent } from '@invoice-mgmt/shared-ui';
   templateUrl: './settings.component.html',
   styleUrls: ['./settings.component.scss']
 })
-export class SettingsComponent implements OnInit {
+export class SettingsComponent implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   private settingService = inject(SettingService);
   private toastService = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
   public themeService = inject(ThemeService);
+
+  private themeSub = new Subscription();
 
   themePresets: ThemePreset[] = this.themeService.presets;
 
@@ -46,7 +49,23 @@ export class SettingsComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.themeSub.add(
+      this.themeService.appColor$.subscribe((color) => {
+        this.settingsForm.patchValue({ theme_color: color }, { emitEvent: false });
+        this.cdr.detectChanges();
+      })
+    );
+    this.themeSub.add(
+      this.themeService.invoiceColor$.subscribe((color) => {
+        this.settingsForm.patchValue({ invoice_theme_color: color }, { emitEvent: false });
+        this.cdr.detectChanges();
+      })
+    );
     this.loadSettings();
+  }
+
+  ngOnDestroy() {
+    this.themeSub.unsubscribe();
   }
 
   loadSettings() {
@@ -55,11 +74,12 @@ export class SettingsComponent implements OnInit {
       next: (res) => {
         try {
           if (res?.data) {
+            this.themeService.syncFromCompanySettings(res.data);
             this.settingsForm.patchValue({
               ...res.data,
               invoice_prefix: res.data.invoice_prefix ?? '',
-              theme_color: res.data.theme_color || this.themeService.currentAppColor,
-              invoice_theme_color: res.data.invoice_theme_color || this.themeService.currentInvoiceColor,
+              theme_color: this.themeService.currentAppColor,
+              invoice_theme_color: this.themeService.currentInvoiceColor,
             });
           }
         } finally {

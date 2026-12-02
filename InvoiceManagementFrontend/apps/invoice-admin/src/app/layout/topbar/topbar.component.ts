@@ -1,9 +1,9 @@
-import { Component, EventEmitter, HostListener, Input, OnInit, Output, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, NavigationEnd, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { filter } from 'rxjs';
-import { AuthService, NotificationService, ThemePreset, ThemeService, ToastService } from '@invoice-mgmt/shared-services';
+import { Subscription, filter } from 'rxjs';
+import { AuthService, NotificationService, SettingService, ThemePreset, ThemeService, ToastService } from '@invoice-mgmt/shared-services';
 import { PendingNotification, NotificationResponse } from '@invoice-mgmt/shared-models';
 
 const STORAGE_KEY_DISMISSED = 'orange_dismissed_notifications';
@@ -15,14 +15,18 @@ const STORAGE_KEY_DISMISSED = 'orange_dismissed_notifications';
   templateUrl: './topbar.component.html',
   styleUrls: ['./topbar.component.scss']
 })
-export class TopbarComponent implements OnInit {
+export class TopbarComponent implements OnInit, OnDestroy {
   @Output() toggleMobileSidebar = new EventEmitter<void>();
 
   private router = inject(Router);
   private authService = inject(AuthService);
   private notificationService = inject(NotificationService);
+  private settingService = inject(SettingService);
   private toastService = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
   public themeService = inject(ThemeService);
+
+  private themeSub = new Subscription();
 
   pageTitle = 'Dashboard';
 
@@ -30,6 +34,8 @@ export class TopbarComponent implements OnInit {
   isThemeMenuOpen = false;
   themeScope: 'both' | 'invoice' | 'app' = 'both';
   themePresets: ThemePreset[] = this.themeService.presets;
+  currentAppColor = this.themeService.currentAppColor;
+  currentInvoiceColor = this.themeService.currentInvoiceColor;
 
   // Notification State
   isNotificationOpen = false;
@@ -54,6 +60,20 @@ export class TopbarComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Sync theme colors reactively
+    this.themeSub.add(
+      this.themeService.appColor$.subscribe((color) => {
+        this.currentAppColor = color;
+        this.cdr.detectChanges();
+      })
+    );
+    this.themeSub.add(
+      this.themeService.invoiceColor$.subscribe((color) => {
+        this.currentInvoiceColor = color;
+        this.cdr.detectChanges();
+      })
+    );
+
     // Initial fetch of notifications
     this.loadNotifications();
 
@@ -61,6 +81,10 @@ export class TopbarComponent implements OnInit {
     this.notificationService.refresh$.subscribe(() => {
       this.loadNotifications(false);
     });
+  }
+
+  ngOnDestroy(): void {
+    this.themeSub.unsubscribe();
   }
 
   @HostListener('document:click', ['$event'])
@@ -83,8 +107,8 @@ export class TopbarComponent implements OnInit {
 
   get activePickerColor(): string {
     return this.themeScope === 'invoice'
-      ? this.themeService.currentInvoiceColor
-      : this.themeService.currentAppColor;
+      ? this.currentInvoiceColor
+      : this.currentAppColor;
   }
 
   selectThemeColor(hex: string) {
@@ -95,6 +119,27 @@ export class TopbarComponent implements OnInit {
     } else {
       this.themeService.applyAppTheme(hex);
     }
+    this.persistThemeToSettings();
+    this.cdr.detectChanges();
+  }
+
+  private persistThemeToSettings() {
+    if (!this.authService.hasPermission('settings')) {
+      return;
+    }
+    this.settingService.getSettings().subscribe({
+      next: (res) => {
+        if (res?.data) {
+          this.settingService.updateSettings({
+            ...res.data,
+            invoice_prefix: res.data.invoice_prefix ?? '',
+            theme_color: this.themeService.currentAppColor,
+            invoice_theme_color: this.themeService.currentInvoiceColor,
+          }).subscribe({ error: () => {} });
+        }
+      },
+      error: () => {}
+    });
   }
 
   onCustomColorPicked(event: Event) {

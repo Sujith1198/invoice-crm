@@ -1,8 +1,8 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { ToastService, UserService } from '@invoice-mgmt/shared-services';
+import { AuthService, ToastService, UserService } from '@invoice-mgmt/shared-services';
 import { PaginatedResponse, User } from '@invoice-mgmt/shared-models';
 import { formatDate, getRoleBadgeClass, getStatusBadgeClass } from '@invoice-mgmt/shared-utils';
 import { ConfirmDialogComponent, EmptyStateComponent, LoadingSpinnerComponent, PaginationComponent } from '@invoice-mgmt/shared-ui';
@@ -24,6 +24,8 @@ import { ConfirmDialogComponent, EmptyStateComponent, LoadingSpinnerComponent, P
 })
 export class UserListComponent implements OnInit {
   private userService = inject(UserService);
+  private authService = inject(AuthService);
+  private router = inject(Router);
   private toastService = inject(ToastService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -37,6 +39,10 @@ export class UserListComponent implements OnInit {
 
   isDeleteModalOpen = false;
   userToDelete: User | null = null;
+
+  isLogoutModalOpen = false;
+  userToLogout: User | null = null;
+  loggingOutUserId: number | null = null;
 
   formatDate = formatDate;
   getBadgeClass = getStatusBadgeClass;
@@ -124,6 +130,41 @@ export class UserListComponent implements OnInit {
       error: (err) => {
         this.toastService.error(err.error?.message || 'Failed to delete user.');
         this.isDeleteModalOpen = false;
+      }
+    });
+  }
+
+  openLogoutConfirm(user: User) {
+    this.userToLogout = user;
+    this.isLogoutModalOpen = true;
+  }
+
+  confirmForceLogout() {
+    if (!this.userToLogout || this.loggingOutUserId) return;
+    const targetUser = this.userToLogout;
+    this.loggingOutUserId = targetUser.id;
+
+    this.userService.forceLogout(targetUser.id).subscribe({
+      next: (res) => {
+        this.loggingOutUserId = null;
+        this.isLogoutModalOpen = false;
+        this.userToLogout = null;
+
+        const currentUser = this.authService.getUser();
+        if (currentUser && currentUser.id === targetUser.id) {
+          this.authService.clearLocalSession();
+          this.toastService.info('You have been logged out.', 'Logged Out');
+          this.router.navigate(['/login']);
+          return;
+        }
+
+        this.toastService.success(res?.message || `User ${targetUser.name} has been manually logged out.`, 'Manual Logout');
+        this.loadUsers(this.currentPage);
+      },
+      error: (err) => {
+        this.loggingOutUserId = null;
+        this.isLogoutModalOpen = false;
+        this.toastService.error(err.error?.message || 'Failed to log out user.');
       }
     });
   }

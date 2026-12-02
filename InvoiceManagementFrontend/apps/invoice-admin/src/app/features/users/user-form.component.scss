@@ -14,21 +14,21 @@
     border-color: #e5e5e5 !important;
 
     &:hover {
-      border-color: #FFAB00 !important;
-      background-color: #FFFDF9;
+      border-color: var(--theme-primary, #FFAB00) !important;
+      background-color: var(--theme-soft, #FFFDF9);
       transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(255, 171, 0, 0.12);
+      box-shadow: 0 4px 12px var(--theme-shadow, rgba(255, 171, 0, 0.12));
     }
 
     &.selected {
-      background-color: #FFFDF7;
-      border-color: #FFB300 !important;
-      box-shadow: 0 3px 8px rgba(255, 171, 0, 0.15);
+      background-color: var(--theme-soft, #FFFDF7);
+      border-color: var(--theme-primary, #FFB300) !important;
+      box-shadow: 0 3px 8px var(--theme-shadow, rgba(255, 171, 0, 0.15));
     }
   }
 
   .form-check-input:checked {
-    background-color: #FF6200;
-    border-color: #FF6200;
+    background-color: var(--theme-deep, #FF6200);
+    border-color: var(--theme-deep, #FF6200);
   }
 }

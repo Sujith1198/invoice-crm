@@ -186,7 +186,7 @@
         <div class="col-6 col-md-3">
           <div class="card border-0 shadow-sm p-3 border-start border-4 border-warning">
             <span class="text-muted small fw-semibold">Total Sales Revenue</span>
-            <h5 class="fw-bold text-orange mb-0 mt-1" style="color: #FF6200;">{{ formatCurrency(summary.total_sales) }}</h5>
+            <h5 class="fw-bold text-orange mb-0 mt-1" style="color: var(--theme-deep, #FF6200);">{{ formatCurrency(summary.total_sales) }}</h5>
           </div>
         </div>
       </div>
@@ -209,7 +209,7 @@
         <div class="col-6 col-md-4 col-xl-2">
           <div class="card border-0 shadow-sm p-3">
             <span class="text-muted small fw-semibold">Total GST</span>
-            <h5 class="fw-bold text-dark mb-0 mt-1" style="color: #FF6200;">{{ formatCurrency(summary.total_gst) }}</h5>
+            <h5 class="fw-bold text-dark mb-0 mt-1" style="color: var(--theme-deep, #FF6200);">{{ formatCurrency(summary.total_gst) }}</h5>
           </div>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
@@ -268,7 +268,7 @@
                     <td class="text-muted small">
                       {{ ((pagination.current_page - 1) * pagination.per_page) + idx + 1 }}
                     </td>
-                    <td class="fw-bold" style="color: #FF6200;">
+                    <td class="fw-bold" style="color: var(--theme-deep, #FF6200);">
                       {{ row.payment_number }}
                     </td>
                     <td>{{ formatDate(row.payment_date) }}</td>
@@ -380,7 +380,7 @@
                       <span class="badge bg-light text-dark border">{{ row.invoice_items_count || 0 }}</span>
                     </td>
                     <td class="text-center fw-semibold">{{ row.invoice_items_sum_quantity || 0 }}</td>
-                    <td class="text-end fw-bold" style="color: #FF6200;">
+                    <td class="text-end fw-bold" style="color: var(--theme-deep, #FF6200);">
                       {{ formatCurrency(row.invoice_items_sum_line_total || 0) }}
                     </td>
                     <td>
@@ -398,7 +398,7 @@
                   </td>
                   <td class="text-center py-3 fw-bold text-dark">{{ summary?.total_billed_count || 0 }}</td>
                   <td class="text-center py-3 fw-bold text-dark">{{ summary?.total_quantity_sold || 0 }}</td>
-                  <td class="text-end py-3 fw-bold fs-6" style="color: #FF6200;">
+                  <td class="text-end py-3 fw-bold fs-6" style="color: var(--theme-deep, #FF6200);">
                     {{ formatCurrency(summary?.total_sales) }}
                   </td>
                   <td></td>
@@ -433,7 +433,7 @@
                     <td class="text-muted small">
                       {{ ((pagination.current_page - 1) * pagination.per_page) + idx + 1 }}
                     </td>
-                    <td class="fw-bold" style="color: #FF6200;">
+                    <td class="fw-bold" style="color: var(--theme-deep, #FF6200);">
                       {{ row.invoice_number }}
                     </td>
                     <td>{{ formatDate(row.invoice_date) }}</td>
@@ -460,7 +460,7 @@
                     TOTAL ({{ summary?.total_invoices || pagination.total }} INVOICES):
                   </td>
                   <td class="text-end py-3 fw-bold text-dark">{{ formatCurrency(summary?.total_subtotal) }}</td>
-                  <td class="text-end py-3 fw-bold" style="color: #FF6200;">{{ formatCurrency(summary?.total_gst) }}</td>
+                  <td class="text-end py-3 fw-bold" style="color: var(--theme-deep, #FF6200);">{{ formatCurrency(summary?.total_gst) }}</td>
                   <td class="text-end py-3 fw-bold text-dark fs-6">{{ formatCurrency(summary?.total_grand) }}</td>
                   <td class="text-end py-3 fw-bold text-success">{{ formatCurrency(summary?.total_paid) }}</td>
                   <td class="text-end py-3 fw-bold text-danger">{{ formatCurrency(summary?.total_balance) }}</td>

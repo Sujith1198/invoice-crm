@@ -71,8 +71,13 @@ export class AuthService {
   private currentUser$ = new BehaviorSubject<User | null>(this.getStoredUser());
   public user$ = this.currentUser$.asObservable();
 
+  private heartbeatTimer: any = null;
+  private unloadRegistered = false;
+  private tabClosingSent = false;
+
   private getStoredUser(): User | null {
-    const raw = localStorage.getItem('orange_user');
+    if (typeof sessionStorage === 'undefined') return null;
+    const raw = sessionStorage.getItem('orange_user');
     if (!raw) return null;
     try {
       return JSON.parse(raw);
@@ -82,7 +87,8 @@ export class AuthService {
   }
 
   public getToken(): string | null {
-    return localStorage.getItem('orange_token');
+    if (typeof sessionStorage === 'undefined') return null;
+    return sessionStorage.getItem('orange_token');
   }
 
   public isAuthenticated(): boolean {
@@ -110,24 +116,142 @@ export class AuthService {
     return this.http.post<AuthResponse>(`${API_BASE_URL}/login`, credentials).pipe(
       tap(res => {
         if (res.token) {
-          localStorage.setItem('orange_token', res.token);
-          localStorage.setItem('orange_user', JSON.stringify(res.user));
+          this.tabClosingSent = false;
+          if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.setItem('orange_token', res.token);
+            sessionStorage.setItem('orange_user', JSON.stringify(res.user));
+          }
+          if (typeof localStorage !== 'undefined') {
+            localStorage.removeItem('orange_token');
+            localStorage.removeItem('orange_user');
+          }
           this.currentUser$.next(res.user);
         }
       })
     );
   }
 
+  clearLocalSession(): void {
+    this.stopSessionMonitor();
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem('orange_token');
+      sessionStorage.removeItem('orange_user');
+    }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem('orange_token');
+      localStorage.removeItem('orange_user');
+    }
+    this.currentUser$.next(null);
+  }
+
   logout(): void {
     const token = this.getToken();
+    this.stopSessionMonitor();
     if (token) {
-      this.http.post(`${API_BASE_URL}/logout`, {}).subscribe({
+      this.http.post(`${API_BASE_URL}/logout`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      }).subscribe({
         error: () => { }
       });
     }
-    localStorage.removeItem('orange_token');
-    localStorage.removeItem('orange_user');
-    this.currentUser$.next(null);
+    this.clearLocalSession();
+  }
+
+  sendHeartbeat(): Observable<any> {
+    return this.http.post(`${API_BASE_URL}/session/heartbeat`, {});
+  }
+
+  sendTabClosingSignal(): void {
+    if (this.tabClosingSent) return;
+    const token = this.getToken();
+    if (!token) return;
+
+    this.tabClosingSent = true;
+    const url = `${API_BASE_URL}/session/tab-closing`;
+    try {
+      const formData = new FormData();
+      formData.append('token', token);
+      if (typeof fetch !== 'undefined') {
+        fetch(url, {
+          method: 'POST',
+          keepalive: true,
+          credentials: 'omit',
+          body: formData,
+        }).catch(() => {});
+        return;
+      }
+      if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        navigator.sendBeacon(url, formData);
+      }
+    } catch {
+      // ignore unload errors
+    }
+  }
+
+  startSessionMonitor(onSessionRevoked?: () => void): void {
+    if (typeof window === 'undefined') return;
+
+    if (!this.unloadRegistered) {
+      this.unloadRegistered = true;
+      const handleUnload = () => this.sendTabClosingSignal();
+      window.addEventListener('pagehide', handleUnload);
+      window.addEventListener('beforeunload', handleUnload);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && this.isAuthenticated()) {
+          this.tabClosingSent = false;
+          this.sendHeartbeat().subscribe({
+            error: (err) => {
+              if (err?.status === 401) {
+                this.clearLocalSession();
+                onSessionRevoked?.();
+              }
+            }
+          });
+        }
+      });
+    }
+
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+
+    if (!this.isAuthenticated()) {
+      return;
+    }
+
+    // Immediate heartbeat on boot (also cancels short tab-closing grace period on F5 refresh)
+    this.tabClosingSent = false;
+    this.sendHeartbeat().subscribe({
+      error: (err) => {
+        if (err?.status === 401) {
+          this.clearLocalSession();
+          onSessionRevoked?.();
+        }
+      }
+    });
+
+    this.heartbeatTimer = setInterval(() => {
+      if (!this.isAuthenticated()) {
+        this.stopSessionMonitor();
+        return;
+      }
+      this.sendHeartbeat().subscribe({
+        error: (err) => {
+          if (err?.status === 401) {
+            this.clearLocalSession();
+            onSessionRevoked?.();
+          }
+        }
+      });
+    }, 20000);
+  }
+
+  stopSessionMonitor(): void {
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
   }
 
   sendPasswordOtp(email: string): Observable<ApiResponse<{ email: string; delivered_to?: string; debug_otp?: string }>> {
@@ -353,6 +477,10 @@ export class UserService {
 
   deleteUser(id: number): Observable<ApiResponse<any>> {
     return this.http.delete<ApiResponse<any>>(`${API_BASE_URL}/users/${id}`);
+  }
+
+  forceLogout(id: number): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(`${API_BASE_URL}/users/${id}/logout`, {});
   }
 }
 

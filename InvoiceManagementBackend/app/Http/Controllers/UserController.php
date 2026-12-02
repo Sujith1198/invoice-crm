@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
@@ -15,6 +16,12 @@ class UserController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        // Clean up expired tab-closing tokens before computing active login state
+        DB::table('personal_access_tokens')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', now())
+            ->delete();
+
         $query = User::query()->select(['id', 'name', 'email', 'role', 'permissions', 'status', 'created_at', 'updated_at']);
 
         if ($request->filled('search')) {
@@ -35,6 +42,24 @@ class UserController extends Controller
 
         $perPage = (int) $request->input('per_page', 10);
         $users = $query->orderBy('id', 'desc')->paginate($perPage);
+
+        // Attach active session flags from personal_access_tokens
+        $userIds = collect($users->items())->pluck('id')->all();
+        $activeSessions = DB::table('personal_access_tokens')
+            ->where('tokenable_type', User::class)
+            ->whereIn('tokenable_id', $userIds)
+            ->selectRaw('tokenable_id, COUNT(*) as session_count, MAX(COALESCE(last_used_at, created_at)) as last_active_at')
+            ->groupBy('tokenable_id')
+            ->get()
+            ->keyBy('tokenable_id');
+
+        $users->getCollection()->transform(function ($u) use ($activeSessions) {
+            $session = $activeSessions->get($u->id);
+            $u->is_logged_in = $session ? ((int) $session->session_count > 0) : false;
+            $u->active_sessions_count = $session ? (int) $session->session_count : 0;
+            $u->last_active_at = $session ? $session->last_active_at : null;
+            return $u;
+        });
 
         return response()->json([
             'status' => 'success',
@@ -168,6 +193,23 @@ class UserController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => "User {$userName} has been removed successfully.",
+        ]);
+    }
+
+    /**
+     * Manually log out a user by revoking all of their active API tokens.
+     */
+    public function forceLogout(User $user): JsonResponse
+    {
+        $revokedCount = $user->tokens()->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "User {$user->name} has been manually logged out.",
+            'data' => [
+                'user_id' => $user->id,
+                'revoked_sessions' => $revokedCount,
+            ],
         ]);
     }
 }

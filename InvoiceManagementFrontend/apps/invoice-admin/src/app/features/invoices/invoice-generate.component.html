@@ -37,7 +37,7 @@
                 <input
                   type="text"
                   class="form-control fw-bold"
-                  style="color: #FF6200; background-color: #FFFDF7;"
+                  style="color: var(--theme-deep, #FF6200); background-color: var(--theme-soft, #FFFDF7);"
                   formControlName="invoice_number"
                   placeholder="Auto-generated e.g. 202611180001"
                   readonly
@@ -70,12 +70,12 @@
           </div>
 
           <!-- CUSTOMER AUTOCOMPLETE SEARCH BAR -->
-          <div class="p-3 mb-4 rounded-3 border" style="background: #FFFDF9; border-color: #FFE0B2 !important;">
+          <div class="p-3 mb-4 rounded-3 border" style="background: var(--theme-soft, #FFFDF9); border-color: var(--theme-light, #FFE0B2) !important;">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <label class="form-label fw-bold mb-0 text-dark">
                 🔍 Customer Autocomplete & Quick Autofill
               </label>
-              <a routerLink="/customers/create" target="_blank" class="small text-decoration-none" style="color: #FF6200;">
+              <a routerLink="/customers/create" target="_blank" class="small text-decoration-none" style="color: var(--theme-deep, #FF6200);">
                 + New Customer Registry
               </a>
             </div>
@@ -426,9 +426,9 @@
               </div>
 
               <!-- Grand Total -->
-              <div class="d-flex justify-content-between align-items-center p-3 rounded-3 my-3" style="background: #FFF8E1; border: 2px solid #FFAB00;">
+              <div class="d-flex justify-content-between align-items-center p-3 rounded-3 my-3" style="background: var(--theme-soft, #FFF8E1); border: 2px solid var(--theme-primary, #FFAB00);">
                 <span class="fw-bold text-uppercase text-dark fs-6">Grand Total:</span>
-                <span class="fw-bold fs-4" style="color: #FF6200;">{{ formatCurrency(calculatedGrandTotal) }}</span>
+                <span class="fw-bold fs-4" style="color: var(--theme-deep, #FF6200);">{{ formatCurrency(calculatedGrandTotal) }}</span>
               </div>
 
               <!-- Amount Paid -->

@@ -28,13 +28,13 @@ import { ToastService, ToastMessage } from '@invoice-mgmt/shared-services';
       border-radius: 10px;
       overflow: hidden;
       background: #ffffff;
-      border-left: 4px solid #FFAB00 !important;
+      border-left: 4px solid var(--theme-primary, #FFAB00) !important;
       box-shadow: 0 10px 25px rgba(0,0,0,0.1);
       animation: slideIn 0.25s ease-out;
     }
     .toast-success { border-left-color: #2E7D32 !important; }
     .toast-error { border-left-color: #D32F2F !important; }
-    .toast-warning { border-left-color: #FF6200 !important; }
+    .toast-warning { border-left-color: var(--theme-deep, #FF6200) !important; }
     .toast-info { border-left-color: #0288D1 !important; }
     .toast-badge {
       width: 10px;
@@ -44,7 +44,7 @@ import { ToastService, ToastMessage } from '@invoice-mgmt/shared-services';
     }
     .badge-success { background: #2E7D32; }
     .badge-error { background: #D32F2F; }
-    .badge-warning { background: #FF6200; }
+    .badge-warning { background: var(--theme-deep, #FF6200); }
     .badge-info { background: #0288D1; }
     @keyframes slideIn {
       from { transform: translateX(100%); opacity: 0; }
@@ -95,7 +95,7 @@ export class ToastContainerComponent {
       width: 60px;
       height: 60px;
       border-radius: 50%;
-      background: #FFF3E0;
+      background: var(--theme-soft, #FFF3E0);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -105,14 +105,14 @@ export class ToastContainerComponent {
       background: #FFEBEE;
     }
     .btn-orange {
-      background-color: #FFAB00;
-      color: #242424;
+      background-color: var(--theme-primary, #FFAB00);
+      color: var(--theme-contrast, #242424);
       font-weight: 600;
       border: none;
     }
     .btn-orange:hover {
-      background-color: #FF9D00;
-      color: #111111;
+      background-color: var(--theme-deep, #FF9D00);
+      color: var(--theme-contrast, #FFFFFF);
     }
   `]
 })
@@ -171,14 +171,14 @@ export class ConfirmDialogComponent {
       cursor: pointer;
     }
     .page-link:hover {
-      background-color: #FFF3D6;
-      border-color: #FFAB00;
-      color: #D46B08;
+      background-color: var(--theme-soft, #FFF3D6);
+      border-color: var(--theme-primary, #FFAB00);
+      color: var(--theme-deep, #D46B08);
     }
     .page-item.active .page-link {
-      background-color: #FFAB00;
-      border-color: #FFAB00;
-      color: #242424;
+      background-color: var(--theme-primary, #FFAB00);
+      border-color: var(--theme-primary, #FFAB00);
+      color: var(--theme-contrast, #242424);
       font-weight: 700;
     }
     .page-item.disabled .page-link,
@@ -227,7 +227,7 @@ export class PaginationComponent {
   imports: [CommonModule],
   template: `
     <div class="d-flex flex-column align-items-center justify-content-center p-5">
-      <div class="spinner-border text-warning" style="width: 3rem; height: 3rem; color: #FFAB00 !important;" role="status">
+      <div class="spinner-border text-warning" style="width: 3rem; height: 3rem; color: var(--theme-primary, #FFAB00) !important;" role="status">
         <span class="visually-hidden">Loading...</span>
       </div>
       <p class="text-muted mt-3 mb-0">{{ text }}</p>
@@ -259,15 +259,16 @@ export class LoadingSpinnerComponent {
       font-size: 48px;
     }
     .btn-orange {
-      background-color: #FFAB00;
-      color: #242424;
+      background-color: var(--theme-primary, #FFAB00);
+      color: var(--theme-contrast, #242424);
       font-weight: 600;
       border: none;
       padding: 8px 20px;
       border-radius: 8px;
     }
     .btn-orange:hover {
-      background-color: #FF9D00;
+      background-color: var(--theme-deep, #FF9D00);
+      color: var(--theme-contrast, #FFFFFF);
     }
   `]
 })
@@ -309,7 +310,7 @@ export class EmptyStateComponent {
     .stat-card {
       border-radius: 12px;
       transition: transform 0.2s, box-shadow 0.2s;
-      border-top: 3px solid #FFAB00 !important;
+      border-top: 3px solid var(--theme-primary, #FFAB00) !important;
     }
     .stat-card:hover {
       transform: translateY(-2px);

@@ -105,7 +105,7 @@
                     {{ ((pagination.current_page - 1) * pagination.per_page) + idx + 1 }}
                   </td>
                   <td>
-                    <a [routerLink]="['/invoices', inv.id]" class="fw-bold text-decoration-none" style="color: #FF6200;">
+                    <a [routerLink]="['/invoices', inv.id]" class="fw-bold text-decoration-none" style="color: var(--theme-deep, #FF6200);">
                       {{ inv.invoice_number }}
                     </a>
                   </td>

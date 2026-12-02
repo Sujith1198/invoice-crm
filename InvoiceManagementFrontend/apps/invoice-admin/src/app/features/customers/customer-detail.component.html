@@ -5,7 +5,7 @@
     <!-- Header -->
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
       <div class="d-flex align-items-center gap-3">
-        <div class="avatar-lg rounded-circle d-flex align-items-center justify-content-center" style="width: 52px; height: 52px; background: #FFF3E0; color: #FF6200; font-size: 22px; font-weight: bold;">
+        <div class="avatar-lg rounded-circle d-flex align-items-center justify-content-center" style="width: 52px; height: 52px; background: var(--theme-soft, #FFF3E0); color: var(--theme-deep, #FF6200); font-size: 22px; font-weight: bold;">
           {{ customer.first_name.charAt(0) }}
         </div>
         <div>
@@ -134,7 +134,7 @@
                     @for (inv of customer.invoices; track inv.id) {
                       <tr>
                         <td>
-                          <a [routerLink]="['/invoices', inv.id]" class="fw-bold text-decoration-none" style="color: #FF6200;">
+                          <a [routerLink]="['/invoices', inv.id]" class="fw-bold text-decoration-none" style="color: var(--theme-deep, #FF6200);">
                             {{ inv.invoice_number }}
                           </a>
                         </td>

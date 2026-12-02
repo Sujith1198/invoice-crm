@@ -28,6 +28,7 @@ export class LoginComponent {
   loading = false;
   submitted = false;
   showPassword = false;
+  loginErrorMessage = '';
 
   // View state: 'login' | 'reset'
   viewMode: 'login' | 'reset' = 'login';
@@ -180,18 +181,24 @@ export class LoginComponent {
 
   onSubmit() {
     this.submitted = true;
+    this.loginErrorMessage = '';
     if (this.loginForm.invalid) return;
 
     this.loading = true;
     this.authService.login(this.loginForm.value).subscribe({
       next: (res) => {
         this.loading = false;
+        this.authService.startSessionMonitor(() => {
+          this.toastService.warning('Your session has been logged out.', 'Session Ended');
+          this.router.navigate(['/login']);
+        });
         this.toastService.success(`Welcome back, ${res.user.name}!`);
         this.router.navigate(['/dashboard']);
       },
       error: (err) => {
         this.loading = false;
         const msg = err.error?.message || 'Login failed. Please check your credentials.';
+        this.loginErrorMessage = msg;
         this.toastService.error(msg);
       }
     });

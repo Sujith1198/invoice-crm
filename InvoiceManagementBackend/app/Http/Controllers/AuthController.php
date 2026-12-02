@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -35,16 +36,30 @@ class AuthController extends Controller
             ]);
         }
 
-        // Delete old tokens on fresh login
-        $user->tokens()->delete();
+        // Purge any expired tokens (e.g. from closed tabs whose grace window elapsed)
+        $user->tokens()
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', now())
+            ->delete();
 
-        $token = $user->createToken('auth-token')->plainTextToken;
+        // Enforce single active login per user
+        if ($user->tokens()->exists()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'ALREADY_LOGGED_IN',
+                'message' => 'This user is already logged in on another tab or device. Multiple logins for the same user are not allowed. Please close/logout the active session or use Manual Logout in Users.',
+            ], 409);
+        }
+
+        $newToken = $user->createToken('auth-token');
+        $newToken->accessToken->forceFill(['last_used_at' => now()])->save();
+        $token = $newToken->plainTextToken;
 
         // Default screen access if null
         $permissions = $user->permissions;
         if (empty($permissions)) {
             if ($user->role === 'admin') {
-                $permissions = ['dashboard', 'customers', 'items', 'invoice_generate', 'invoices', 'reports', 'settings', 'users'];
+                $permissions = ['dashboard', 'customers', 'items', 'upload_document', 'invoice_generate', 'invoices', 'reports', 'settings', 'users'];
             } else {
                 $permissions = ['dashboard', 'invoices'];
             }
@@ -67,7 +82,15 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        if ($user) {
+            $currentToken = $user->currentAccessToken();
+            if ($currentToken) {
+                $currentToken->delete();
+            } else {
+                $user->tokens()->delete();
+            }
+        }
 
         return response()->json([
             'status' => 'success',
@@ -75,9 +98,59 @@ class AuthController extends Controller
         ]);
     }
 
+    /**
+     * Keep session active & cancel any short tab-closing grace period on page refresh.
+     */
+    public function heartbeat(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $token = $user?->currentAccessToken();
+        if ($token) {
+            $token->forceFill([
+                'expires_at' => null,
+                'last_used_at' => now(),
+            ])->save();
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'active' => true,
+        ]);
+    }
+
+    /**
+     * Mark token to expire shortly when a tab unloads (survives quick same-tab F5 refresh via heartbeat,
+     * auto-logs out within seconds when the tab/browser is closed).
+     */
+    public function tabClosing(Request $request): JsonResponse
+    {
+        $rawToken = $request->input('token') ?: $request->bearerToken();
+        if (!empty($rawToken)) {
+            $tokenModel = PersonalAccessToken::findToken($rawToken);
+            if ($tokenModel) {
+                $tokenModel->forceFill([
+                    'expires_at' => now()->addSeconds(4),
+                ])->save();
+            }
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Tab close logout scheduled.',
+        ]);
+    }
+
     public function user(Request $request): JsonResponse
     {
         $user = $request->user();
+        $token = $user?->currentAccessToken();
+        if ($token) {
+            $token->forceFill([
+                'expires_at' => null,
+                'last_used_at' => now(),
+            ])->save();
+        }
+
         return response()->json([
             'status' => 'success',
             'user' => [
